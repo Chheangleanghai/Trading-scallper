@@ -1,0 +1,24 @@
+{
+  "coverageMatched": true,
+  "coverageDifferences": [],
+  "planParity": false,
+  "fillParity": true,
+  "indicatorPlans": 28,
+  "strategyPlans": 29,
+  "matchedPlans": 27,
+  "observedFillPairs": 24,
+  "planDifferences": [
+    {
+      "planTimestamp": 1793699400000,
+      "field": "setupTimestamp",
+      "indicator": 1793694600000,
+      "strategy": 1793694300000
+    },
+    {
+      "planTimestamp": 1794393600000,
+      "field": "missing-plan",
+      "missingFrom": "indicator"
+    }
+  ],
+  "fillDifferences": []
+}

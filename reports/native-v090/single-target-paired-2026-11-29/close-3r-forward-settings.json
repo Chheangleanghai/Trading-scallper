@@ -1,0 +1,50 @@
+{
+  "declaredOn": "2026-11-29",
+  "question": "Does requiring at least 3.0 planned net reward/risk improve the all-module single-target Close strategy on new XAUUSD data?",
+  "source": "pine/experiments/strategy_single_target.pine",
+  "sourceSha256": "4edcc35e0e93a9bcfdeb30833af359d3302f0eb66b2cb7377540ea7c8f13ff45",
+  "scriptVersion": "0.9.0-single-target.1",
+  "symbol": "FOREXCOM:XAUUSD",
+  "timeframeMinutes": 5,
+  "chartType": "Standard candles",
+  "admissionWindowUtc": {
+    "startInclusive": "2026-12-01T00:00:00Z",
+    "endExclusive": "2026-12-22T00:00:00Z"
+  },
+  "variants": {
+    "controlMinNetRewardRisk": 1.2,
+    "candidateMinNetRewardRisk": 3.0
+  },
+  "commonInputs": {
+    "enabledModules": ["A", "B", "C", "D", "E", "F", "G", "H"],
+    "auditLog": true,
+    "useResearchWindow": true,
+    "entryMode": "Close",
+    "sessionFilter": true,
+    "sessionPreset": "London",
+    "requireH1Alignment": true,
+    "stopMode": "Structure",
+    "maximumHoldingMinutes": 15,
+    "spreadAllowanceTicks": 0,
+    "otherInputs": "Use source defaults"
+  },
+  "properties": {
+    "initialCapitalUsd": 10000,
+    "commissionPercentPerSide": 0.01,
+    "slippageTicks": 2,
+    "limitOrderVerificationTicks": 0,
+    "longMarginPercent": 100,
+    "shortMarginPercent": 100,
+    "barMagnifier": false,
+    "recalculateOnFill": false,
+    "recalculateOnTick": false,
+    "processOrdersOnClose": false
+  },
+  "conditions": [
+    "Select both thresholds before reviewing the admission window. Run both on the same loaded bars with at least 500 M5 warm-up bars before the start, enough history for the H1 filter, and available bars beyond the endpoint to close any carried position.",
+    "Export full Pine Logs and preserve exact source and native Inputs and Properties. Compare completed simulated positions after modeled execution costs and report unfilled, open, and rejected orders separately.",
+    "Report positive-net wins, TP exits, losses, net P&L, net expectancy per completed position, maximum drawdown, fees, and completed-position counts per trading week.",
+    "A higher observed win rate alone does not establish profitability or a 99% win rate. Any net deterioration or inconclusive sample stays in research. Keep this A–H threshold comparison separate from the predeclared E-only target comparison."
+  ],
+  "statusAtDeclaration": "WAITING_FOR_FIRST_BAR"
+}

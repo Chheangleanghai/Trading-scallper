@@ -1,0 +1,95 @@
+{
+  "settings": {
+    "scriptVersion": "0.9.0-single-target-fresh.1",
+    "symbol": "FOREXCOM:XAUUSD",
+    "timeframe": "5",
+    "entryMode": "Close",
+    "accountCurrency": "USD",
+    "firstLoadedBar": 1793574000000,
+    "endObserved": 1795809000000,
+    "loadedBars": 5464,
+    "enabledModules": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "session": "London",
+    "sessionFilter": true,
+    "stopMode": "Structure",
+    "minNetR": 1.2,
+    "modeledCommissionPct": 0.01,
+    "modeledSlippageTicks": 2,
+    "modeledSpreadTicks": 0,
+    "entryExpiryBars": 3,
+    "timeExitMinutes": 15,
+    "researchStart": 1793923200000,
+    "researchEnd": 1795737600000
+  },
+  "counts": {
+    "plans": 20,
+    "acceptedPlans": 20,
+    "rejectedPlans": 0,
+    "closedPositions": 20,
+    "openPositions": 0,
+    "pendingOrders": 0,
+    "unfilledPlans": 0,
+    "closedExitRows": 20,
+    "openExitRows": 0,
+    "fillsOutsideRisk": 0
+  },
+  "performance": {
+    "wins": 11,
+    "losses": 9,
+    "breakevens": 0,
+    "targetExits": 0,
+    "winRate": 0.55,
+    "winRateWilson95IID": {
+      "lower": 0.34208534245034233,
+      "upper": 0.7418021417443759
+    },
+    "netPnl": -3.074728,
+    "netExpectancy": -0.1537364,
+    "closedCommission": 35.252728000000005,
+    "commissionsInExitRows": 35.252728,
+    "maxDrawdown": 55.2553637
+  },
+  "weeksByPlanUtc": [
+    {
+      "weekStartUtc": "2026-11-02",
+      "closedPositions": 2,
+      "wins": 1,
+      "losses": 1,
+      "targetExits": 0,
+      "netPnl": 8.7474728
+    },
+    {
+      "weekStartUtc": "2026-11-09",
+      "closedPositions": 6,
+      "wins": 4,
+      "losses": 2,
+      "targetExits": 0,
+      "netPnl": 6.1426909
+    },
+    {
+      "weekStartUtc": "2026-11-16",
+      "closedPositions": 4,
+      "wins": 2,
+      "losses": 2,
+      "targetExits": 0,
+      "netPnl": -11.274088
+    },
+    {
+      "weekStartUtc": "2026-11-23",
+      "closedPositions": 8,
+      "wins": 4,
+      "losses": 4,
+      "targetExits": 0,
+      "netPnl": -6.690803700000002
+    }
+  ]
+}

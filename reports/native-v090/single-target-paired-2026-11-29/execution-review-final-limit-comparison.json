@@ -1,0 +1,49 @@
+{
+  "coverageMatched": true,
+  "coverageDifferences": [],
+  "planParity": false,
+  "fillParity": true,
+  "indicatorPlans": 67,
+  "strategyPlans": 67,
+  "matchedPlans": 66,
+  "observedFillPairs": 27,
+  "planDifferences": [
+    {
+      "planTimestamp": 1794494100000,
+      "field": "module",
+      "indicator": "F_TREND_PULLBACK",
+      "strategy": "C_TURTLE_SOUP"
+    },
+    {
+      "planTimestamp": 1794494100000,
+      "field": "setupTimestamp",
+      "indicator": 1794489300000,
+      "strategy": 1794489000000
+    },
+    {
+      "planTimestamp": 1794494100000,
+      "field": "entry",
+      "indicator": 3936.36,
+      "strategy": 3939.09
+    },
+    {
+      "planTimestamp": 1794494100000,
+      "field": "estimatedEntry",
+      "indicator": 3936.36,
+      "strategy": 3939.09
+    },
+    {
+      "planTimestamp": 1794494100000,
+      "field": "sl",
+      "indicator": 3949.76,
+      "strategy": 3949.88
+    },
+    {
+      "planTimestamp": 1794494100000,
+      "field": "netR",
+      "indicator": 3.6933971181,
+      "strategy": 4.7597432308
+    }
+  ],
+  "fillDifferences": []
+}

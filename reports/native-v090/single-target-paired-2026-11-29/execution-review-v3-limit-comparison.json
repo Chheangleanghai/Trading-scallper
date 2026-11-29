@@ -1,0 +1,12 @@
+{
+  "coverageMatched": true,
+  "coverageDifferences": [],
+  "planParity": true,
+  "fillParity": true,
+  "indicatorPlans": 67,
+  "strategyPlans": 67,
+  "matchedPlans": 67,
+  "observedFillPairs": 27,
+  "planDifferences": [],
+  "fillDifferences": []
+}

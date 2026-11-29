@@ -1,0 +1,585 @@
+{
+  "researchStartUtc": "2026-11-06T00:00:00Z",
+  "researchEndExclusiveUtc": "2026-11-27T00:00:00Z",
+  "groups": {
+    "forexcom-base-fee": {
+      "brokerCommissionPct": 0.01,
+      "control": {
+        "settings": {
+          "scriptVersion": "0.9.0-single-target.1",
+          "symbol": "FOREXCOM:XAUUSD",
+          "timeframe": "5",
+          "entryMode": "Close",
+          "accountCurrency": "USD",
+          "firstLoadedBar": 1793574000000,
+          "endObserved": 1795809000000,
+          "loadedBars": 5464,
+          "enabledModules": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "session": "London",
+          "sessionFilter": true,
+          "stopMode": "Structure",
+          "minNetR": 1.2,
+          "modeledCommissionPct": 0.01,
+          "modeledSlippageTicks": 2,
+          "modeledSpreadTicks": 0,
+          "entryExpiryBars": 3,
+          "timeExitMinutes": 15,
+          "researchStart": 1793923200000,
+          "researchEnd": 1795737600000
+        },
+        "counts": {
+          "plans": 23,
+          "acceptedPlans": 23,
+          "rejectedPlans": 0,
+          "closedPositions": 23,
+          "openPositions": 0,
+          "pendingOrders": 0,
+          "unfilledPlans": 0,
+          "closedExitRows": 23,
+          "openExitRows": 0,
+          "fillsOutsideRisk": 0
+        },
+        "performance": {
+          "wins": 12,
+          "losses": 11,
+          "breakevens": 0,
+          "targetExits": 0,
+          "winRate": 0.5217391304347826,
+          "winRateWilson95IID": {
+            "lower": 0.32962737336427406,
+            "upper": 0.7076284258335335
+          },
+          "netPnl": -29.8165827,
+          "netExpectancy": -1.2963731608695652,
+          "closedCommission": 40.5655827,
+          "commissionsInExitRows": 40.5655827,
+          "maxDrawdown": 68.467625
+        },
+        "weeksByPlanUtc": [
+          {
+            "weekStartUtc": "2026-11-02",
+            "closedPositions": 2,
+            "wins": 1,
+            "losses": 1,
+            "targetExits": 0,
+            "netPnl": 8.7474728
+          },
+          {
+            "weekStartUtc": "2026-11-09",
+            "closedPositions": 8,
+            "wins": 4,
+            "losses": 4,
+            "targetExits": 0,
+            "netPnl": -16.480828600000002
+          },
+          {
+            "weekStartUtc": "2026-11-16",
+            "closedPositions": 4,
+            "wins": 2,
+            "losses": 2,
+            "targetExits": 0,
+            "netPnl": -11.274088
+          },
+          {
+            "weekStartUtc": "2026-11-23",
+            "closedPositions": 9,
+            "wins": 5,
+            "losses": 4,
+            "targetExits": 0,
+            "netPnl": -10.8091389
+          }
+        ]
+      },
+      "candidate": {
+        "settings": {
+          "scriptVersion": "0.9.0-single-target.1",
+          "symbol": "FOREXCOM:XAUUSD",
+          "timeframe": "5",
+          "entryMode": "Close",
+          "accountCurrency": "USD",
+          "firstLoadedBar": 1793574000000,
+          "endObserved": 1795809000000,
+          "loadedBars": 5464,
+          "enabledModules": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "session": "London",
+          "sessionFilter": true,
+          "stopMode": "Structure",
+          "minNetR": 3,
+          "modeledCommissionPct": 0.01,
+          "modeledSlippageTicks": 2,
+          "modeledSpreadTicks": 0,
+          "entryExpiryBars": 3,
+          "timeExitMinutes": 15,
+          "researchStart": 1793923200000,
+          "researchEnd": 1795737600000
+        },
+        "counts": {
+          "plans": 8,
+          "acceptedPlans": 8,
+          "rejectedPlans": 0,
+          "closedPositions": 8,
+          "openPositions": 0,
+          "pendingOrders": 0,
+          "unfilledPlans": 0,
+          "closedExitRows": 8,
+          "openExitRows": 0,
+          "fillsOutsideRisk": 0
+        },
+        "performance": {
+          "wins": 7,
+          "losses": 1,
+          "breakevens": 0,
+          "targetExits": 0,
+          "winRate": 0.875,
+          "winRateWilson95IID": {
+            "lower": 0.5291118177871464,
+            "upper": 0.9775825085499433
+          },
+          "netPnl": 42.7670857,
+          "netExpectancy": 5.3458857125,
+          "closedCommission": 14.1719143,
+          "commissionsInExitRows": 14.1719143,
+          "maxDrawdown": 16.80886
+        },
+        "weeksByPlanUtc": [
+          {
+            "weekStartUtc": "2026-11-02",
+            "closedPositions": 1,
+            "wins": 1,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 12.7734948
+          },
+          {
+            "weekStartUtc": "2026-11-09",
+            "closedPositions": 4,
+            "wins": 4,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 28.5199574
+          },
+          {
+            "weekStartUtc": "2026-11-16",
+            "closedPositions": 1,
+            "wins": 1,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 10.2903035
+          },
+          {
+            "weekStartUtc": "2026-11-23",
+            "closedPositions": 2,
+            "wins": 1,
+            "losses": 1,
+            "targetExits": 0,
+            "netPnl": -8.816669999999998
+          }
+        ]
+      }
+    },
+    "oanda-base-fee": {
+      "brokerCommissionPct": 0.01,
+      "control": {
+        "settings": {
+          "scriptVersion": "0.9.0-single-target.1",
+          "symbol": "OANDA:XAUUSD",
+          "timeframe": "5",
+          "entryMode": "Close",
+          "accountCurrency": "USD",
+          "firstLoadedBar": 1793574000000,
+          "endObserved": 1795808700000,
+          "loadedBars": 5463,
+          "enabledModules": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "session": "London",
+          "sessionFilter": true,
+          "stopMode": "Structure",
+          "minNetR": 1.2,
+          "modeledCommissionPct": 0.01,
+          "modeledSlippageTicks": 2,
+          "modeledSpreadTicks": 0,
+          "entryExpiryBars": 3,
+          "timeExitMinutes": 15,
+          "researchStart": 1793923200000,
+          "researchEnd": 1795737600000
+        },
+        "counts": {
+          "plans": 21,
+          "acceptedPlans": 21,
+          "rejectedPlans": 0,
+          "closedPositions": 21,
+          "openPositions": 0,
+          "pendingOrders": 0,
+          "unfilledPlans": 0,
+          "closedExitRows": 21,
+          "openExitRows": 0,
+          "fillsOutsideRisk": 0
+        },
+        "performance": {
+          "wins": 11,
+          "losses": 10,
+          "breakevens": 0,
+          "targetExits": 0,
+          "winRate": 0.5238095238095238,
+          "winRateWilson95IID": {
+            "lower": 0.3236953458284443,
+            "upper": 0.7165599389846583
+          },
+          "netPnl": -6.222670977,
+          "netExpectancy": -0.2963176655714286,
+          "closedCommission": 37.739760976999996,
+          "commissionsInExitRows": 37.739760977,
+          "maxDrawdown": 39.024683196
+        },
+        "weeksByPlanUtc": [
+          {
+            "weekStartUtc": "2026-11-02",
+            "closedPositions": 2,
+            "wins": 1,
+            "losses": 1,
+            "targetExits": 0,
+            "netPnl": 9.239339435
+          },
+          {
+            "weekStartUtc": "2026-11-09",
+            "closedPositions": 9,
+            "wins": 5,
+            "losses": 4,
+            "targetExits": 0,
+            "netPnl": 5.238590260000003
+          },
+          {
+            "weekStartUtc": "2026-11-16",
+            "closedPositions": 4,
+            "wins": 2,
+            "losses": 2,
+            "targetExits": 0,
+            "netPnl": -11.289125642
+          },
+          {
+            "weekStartUtc": "2026-11-23",
+            "closedPositions": 6,
+            "wins": 3,
+            "losses": 3,
+            "targetExits": 0,
+            "netPnl": -9.411475029999998
+          }
+        ]
+      },
+      "candidate": {
+        "settings": {
+          "scriptVersion": "0.9.0-single-target.1",
+          "symbol": "OANDA:XAUUSD",
+          "timeframe": "5",
+          "entryMode": "Close",
+          "accountCurrency": "USD",
+          "firstLoadedBar": 1793574000000,
+          "endObserved": 1795808700000,
+          "loadedBars": 5463,
+          "enabledModules": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "session": "London",
+          "sessionFilter": true,
+          "stopMode": "Structure",
+          "minNetR": 3,
+          "modeledCommissionPct": 0.01,
+          "modeledSlippageTicks": 2,
+          "modeledSpreadTicks": 0,
+          "entryExpiryBars": 3,
+          "timeExitMinutes": 15,
+          "researchStart": 1793923200000,
+          "researchEnd": 1795737600000
+        },
+        "counts": {
+          "plans": 9,
+          "acceptedPlans": 9,
+          "rejectedPlans": 0,
+          "closedPositions": 9,
+          "openPositions": 0,
+          "pendingOrders": 0,
+          "unfilledPlans": 0,
+          "closedExitRows": 9,
+          "openExitRows": 0,
+          "fillsOutsideRisk": 0
+        },
+        "performance": {
+          "wins": 7,
+          "losses": 2,
+          "breakevens": 0,
+          "targetExits": 0,
+          "winRate": 0.7777777777777778,
+          "winRateWilson95IID": {
+            "lower": 0.45258896910698887,
+            "upper": 0.9367748928821533
+          },
+          "netPnl": 50.32508692,
+          "netExpectancy": 5.591676324444444,
+          "closedCommission": 16.203833080000003,
+          "commissionsInExitRows": 16.20383308,
+          "maxDrawdown": 16.11666364
+        },
+        "weeksByPlanUtc": [
+          {
+            "weekStartUtc": "2026-11-02",
+            "closedPositions": 1,
+            "wins": 1,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 12.877984925
+          },
+          {
+            "weekStartUtc": "2026-11-09",
+            "closedPositions": 6,
+            "wins": 4,
+            "losses": 2,
+            "targetExits": 0,
+            "netPnl": 18.314859855
+          },
+          {
+            "weekStartUtc": "2026-11-16",
+            "closedPositions": 1,
+            "wins": 1,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 11.00765351
+          },
+          {
+            "weekStartUtc": "2026-11-23",
+            "closedPositions": 1,
+            "wins": 1,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 8.12458863
+          }
+        ]
+      }
+    },
+    "forexcom-double-fee": {
+      "brokerCommissionPct": 0.02,
+      "control": {
+        "settings": {
+          "scriptVersion": "0.9.0-single-target.1",
+          "symbol": "FOREXCOM:XAUUSD",
+          "timeframe": "5",
+          "entryMode": "Close",
+          "accountCurrency": "USD",
+          "firstLoadedBar": 1793574000000,
+          "endObserved": 1795809000000,
+          "loadedBars": 5464,
+          "enabledModules": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "session": "London",
+          "sessionFilter": true,
+          "stopMode": "Structure",
+          "minNetR": 1.2,
+          "modeledCommissionPct": 0.01,
+          "modeledSlippageTicks": 2,
+          "modeledSpreadTicks": 0,
+          "entryExpiryBars": 3,
+          "timeExitMinutes": 15,
+          "researchStart": 1793923200000,
+          "researchEnd": 1795737600000
+        },
+        "counts": {
+          "plans": 23,
+          "acceptedPlans": 23,
+          "rejectedPlans": 0,
+          "closedPositions": 23,
+          "openPositions": 0,
+          "pendingOrders": 0,
+          "unfilledPlans": 0,
+          "closedExitRows": 23,
+          "openExitRows": 0,
+          "fillsOutsideRisk": 0
+        },
+        "performance": {
+          "wins": 12,
+          "losses": 11,
+          "breakevens": 0,
+          "targetExits": 0,
+          "winRate": 0.5217391304347826,
+          "winRateWilson95IID": {
+            "lower": 0.32962737336427406,
+            "upper": 0.7076284258335335
+          },
+          "netPnl": -70.3821654,
+          "netExpectancy": -3.0600941478260872,
+          "closedCommission": 81.1311654,
+          "commissionsInExitRows": 81.1311654,
+          "maxDrawdown": 104.19065
+        },
+        "weeksByPlanUtc": [
+          {
+            "weekStartUtc": "2026-11-02",
+            "closedPositions": 2,
+            "wins": 1,
+            "losses": 1,
+            "targetExits": 0,
+            "netPnl": 5.1749456
+          },
+          {
+            "weekStartUtc": "2026-11-09",
+            "closedPositions": 8,
+            "wins": 4,
+            "losses": 4,
+            "targetExits": 0,
+            "netPnl": -30.6036572
+          },
+          {
+            "weekStartUtc": "2026-11-16",
+            "closedPositions": 4,
+            "wins": 2,
+            "losses": 2,
+            "targetExits": 0,
+            "netPnl": -18.370176
+          },
+          {
+            "weekStartUtc": "2026-11-23",
+            "closedPositions": 9,
+            "wins": 5,
+            "losses": 4,
+            "targetExits": 0,
+            "netPnl": -26.5832778
+          }
+        ]
+      },
+      "candidate": {
+        "settings": {
+          "scriptVersion": "0.9.0-single-target.1",
+          "symbol": "FOREXCOM:XAUUSD",
+          "timeframe": "5",
+          "entryMode": "Close",
+          "accountCurrency": "USD",
+          "firstLoadedBar": 1793574000000,
+          "endObserved": 1795809000000,
+          "loadedBars": 5464,
+          "enabledModules": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "session": "London",
+          "sessionFilter": true,
+          "stopMode": "Structure",
+          "minNetR": 3,
+          "modeledCommissionPct": 0.01,
+          "modeledSlippageTicks": 2,
+          "modeledSpreadTicks": 0,
+          "entryExpiryBars": 3,
+          "timeExitMinutes": 15,
+          "researchStart": 1793923200000,
+          "researchEnd": 1795737600000
+        },
+        "counts": {
+          "plans": 8,
+          "acceptedPlans": 8,
+          "rejectedPlans": 0,
+          "closedPositions": 8,
+          "openPositions": 0,
+          "pendingOrders": 0,
+          "unfilledPlans": 0,
+          "closedExitRows": 8,
+          "openExitRows": 0,
+          "fillsOutsideRisk": 0
+        },
+        "performance": {
+          "wins": 7,
+          "losses": 1,
+          "breakevens": 0,
+          "targetExits": 0,
+          "winRate": 0.875,
+          "winRateWilson95IID": {
+            "lower": 0.5291118177871464,
+            "upper": 0.9775825085499433
+          },
+          "netPnl": 29.092505,
+          "netExpectancy": 3.636563125,
+          "closedCommission": 28.054495000000003,
+          "commissionsInExitRows": 28.054495,
+          "maxDrawdown": 17.8730112
+        },
+        "weeksByPlanUtc": [
+          {
+            "weekStartUtc": "2026-11-02",
+            "closedPositions": 1,
+            "wins": 1,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 10.9829896
+          },
+          {
+            "weekStartUtc": "2026-11-09",
+            "closedPositions": 4,
+            "wins": 4,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 21.4939148
+          },
+          {
+            "weekStartUtc": "2026-11-16",
+            "closedPositions": 1,
+            "wins": 1,
+            "losses": 0,
+            "targetExits": 0,
+            "netPnl": 8.551607
+          },
+          {
+            "weekStartUtc": "2026-11-23",
+            "closedPositions": 2,
+            "wins": 1,
+            "losses": 1,
+            "targetExits": 0,
+            "netPnl": -11.9360064
+          }
+        ]
+      }
+    }
+  }
+}

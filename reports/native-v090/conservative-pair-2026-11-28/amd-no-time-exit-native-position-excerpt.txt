@@ -1,0 +1,2 @@
+[2026-11-16T21:33:00.000+07:00]: REVIEW_POSITION {"planTimestamp":1794830580000,"module":"G_AMD","direction":-1,"entryTime":1794830580000,"exitTime":1794839580000,"finalExit":"STOP_LOSS_HIT","exitRows":3,"commission":1.7813942,"net":-6.9613942}
+[2026-11-27T16:55:00.000+07:00]: REVIEW_POSITION {"planTimestamp":1795770120000,"module":"G_AMD","direction":1,"entryTime":1795770120000,"exitTime":1795773300000,"finalExit":"STOP_LOSS_HIT","exitRows":3,"commission":1.7659368,"net":-12.1099368}

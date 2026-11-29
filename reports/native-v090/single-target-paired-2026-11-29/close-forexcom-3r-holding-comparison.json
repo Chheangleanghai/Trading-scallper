@@ -1,0 +1,308 @@
+{
+  "short": {
+    "settings": {
+      "scriptVersion": "0.9.0-single-target.1",
+      "symbol": "FOREXCOM:XAUUSD",
+      "timeframe": "5",
+      "entryMode": "Close",
+      "accountCurrency": "USD",
+      "firstLoadedBar": 1793574000000,
+      "endObserved": 1795809000000,
+      "loadedBars": 5464,
+      "enabledModules": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "session": "London",
+      "sessionFilter": true,
+      "stopMode": "Structure",
+      "minNetR": 3,
+      "modeledCommissionPct": 0.01,
+      "modeledSlippageTicks": 2,
+      "modeledSpreadTicks": 0,
+      "entryExpiryBars": 3,
+      "timeExitMinutes": 15,
+      "researchStart": 1793923200000,
+      "researchEnd": 1795737600000
+    },
+    "counts": {
+      "plans": 8,
+      "acceptedPlans": 8,
+      "rejectedPlans": 0,
+      "closedPositions": 8,
+      "openPositions": 0,
+      "pendingOrders": 0,
+      "unfilledPlans": 0,
+      "closedExitRows": 8,
+      "openExitRows": 0,
+      "fillsOutsideRisk": 0
+    },
+    "performance": {
+      "wins": 7,
+      "losses": 1,
+      "breakevens": 0,
+      "targetExits": 0,
+      "winRate": 0.875,
+      "winRateWilson95IID": {
+        "lower": 0.5291118177871464,
+        "upper": 0.9775825085499433
+      },
+      "netPnl": 42.7670857,
+      "netExpectancy": 5.3458857125,
+      "closedCommission": 14.1719143,
+      "commissionsInExitRows": 14.1719143,
+      "maxDrawdown": 16.80886
+    },
+    "weeksByPlanUtc": [
+      {
+        "weekStartUtc": "2026-11-02",
+        "closedPositions": 1,
+        "wins": 1,
+        "losses": 0,
+        "targetExits": 0,
+        "netPnl": 12.7734948
+      },
+      {
+        "weekStartUtc": "2026-11-09",
+        "closedPositions": 4,
+        "wins": 4,
+        "losses": 0,
+        "targetExits": 0,
+        "netPnl": 28.5199574
+      },
+      {
+        "weekStartUtc": "2026-11-16",
+        "closedPositions": 1,
+        "wins": 1,
+        "losses": 0,
+        "targetExits": 0,
+        "netPnl": 10.2903035
+      },
+      {
+        "weekStartUtc": "2026-11-23",
+        "closedPositions": 2,
+        "wins": 1,
+        "losses": 1,
+        "targetExits": 0,
+        "netPnl": -8.816669999999998
+      }
+    ]
+  },
+  "long": {
+    "settings": {
+      "scriptVersion": "0.9.0-single-target.1",
+      "symbol": "FOREXCOM:XAUUSD",
+      "timeframe": "5",
+      "entryMode": "Close",
+      "accountCurrency": "USD",
+      "firstLoadedBar": 1793574000000,
+      "endObserved": 1795809000000,
+      "loadedBars": 5464,
+      "enabledModules": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "session": "London",
+      "sessionFilter": true,
+      "stopMode": "Structure",
+      "minNetR": 3,
+      "modeledCommissionPct": 0.01,
+      "modeledSlippageTicks": 2,
+      "modeledSpreadTicks": 0,
+      "entryExpiryBars": 3,
+      "timeExitMinutes": 30,
+      "researchStart": 1793923200000,
+      "researchEnd": 1795737600000
+    },
+    "counts": {
+      "plans": 8,
+      "acceptedPlans": 8,
+      "rejectedPlans": 0,
+      "closedPositions": 8,
+      "openPositions": 0,
+      "pendingOrders": 0,
+      "unfilledPlans": 0,
+      "closedExitRows": 8,
+      "openExitRows": 0,
+      "fillsOutsideRisk": 0
+    },
+    "performance": {
+      "wins": 6,
+      "losses": 2,
+      "breakevens": 0,
+      "targetExits": 0,
+      "winRate": 0.75,
+      "winRateWilson95IID": {
+        "lower": 0.40927543031016883,
+        "upper": 0.9285207872478909
+      },
+      "netPnl": 28.9687262,
+      "netExpectancy": 3.621090775,
+      "closedCommission": 14.101273800000001,
+      "commissionsInExitRows": 14.1012738,
+      "maxDrawdown": 27.5462556
+    },
+    "weeksByPlanUtc": [
+      {
+        "weekStartUtc": "2026-11-02",
+        "closedPositions": 1,
+        "wins": 1,
+        "losses": 0,
+        "targetExits": 0,
+        "netPnl": 4.2603462
+      },
+      {
+        "weekStartUtc": "2026-11-09",
+        "closedPositions": 4,
+        "wins": 4,
+        "losses": 0,
+        "targetExits": 0,
+        "netPnl": 46.288764500000006
+      },
+      {
+        "weekStartUtc": "2026-11-16",
+        "closedPositions": 1,
+        "wins": 1,
+        "losses": 0,
+        "targetExits": 0,
+        "netPnl": 5.9658711
+      },
+      {
+        "weekStartUtc": "2026-11-23",
+        "closedPositions": 2,
+        "wins": 0,
+        "losses": 2,
+        "targetExits": 0,
+        "netPnl": -27.546255600000002
+      }
+    ]
+  },
+  "matchingPlans": {
+    "exactPlans": 8,
+    "changedAtSameTimestamp": 0,
+    "shortOnlyPlans": 0,
+    "longOnlyPlans": 0,
+    "closedInBoth": 8,
+    "closedOnlyInShort": 0,
+    "closedOnlyInLong": 0,
+    "pairedNetPnlDelta": -13.7983595,
+    "outcomes": [
+      {
+        "planTimestamp": 1793964000000,
+        "module": "C_TURTLE_SOUP",
+        "direction": 1,
+        "shortNetPnl": 12.7734948,
+        "longNetPnl": 4.2603462,
+        "netPnlDelta": -8.513148600000001,
+        "holdMinutesDelta": 15,
+        "shortExit": "TIME_EXIT",
+        "longExit": "TIME_EXIT",
+        "sameEntry": true,
+        "sameSize": true
+      },
+      {
+        "planTimestamp": 1794227400000,
+        "module": "B_CRT",
+        "direction": 1,
+        "shortNetPnl": 4.403322,
+        "longNetPnl": 14.2513371,
+        "netPnlDelta": 9.848015100000001,
+        "holdMinutesDelta": 15,
+        "shortExit": "TIME_EXIT",
+        "longExit": "TIME_EXIT",
+        "sameEntry": true,
+        "sameSize": true
+      },
+      {
+        "planTimestamp": 1794388500000,
+        "module": "E_SUPPLY",
+        "direction": -1,
+        "shortNetPnl": 7.3692564,
+        "longNetPnl": 6.8412036,
+        "netPnlDelta": -0.5280528000000002,
+        "holdMinutesDelta": 15,
+        "shortExit": "TIME_EXIT",
+        "longExit": "TIME_EXIT",
+        "sameEntry": true,
+        "sameSize": true
+      },
+      {
+        "planTimestamp": 1794403500000,
+        "module": "B_CRT",
+        "direction": -1,
+        "shortNetPnl": 9.3994516,
+        "longNetPnl": 14.5259642,
+        "netPnlDelta": 5.1265126,
+        "holdMinutesDelta": 15,
+        "shortExit": "TIME_EXIT",
+        "longExit": "TIME_EXIT",
+        "sameEntry": true,
+        "sameSize": true
+      },
+      {
+        "planTimestamp": 1794481800000,
+        "module": "B_CRT",
+        "direction": -1,
+        "shortNetPnl": 7.3479274,
+        "longNetPnl": 10.6702596,
+        "netPnlDelta": 3.3223322,
+        "holdMinutesDelta": 15,
+        "shortExit": "TIME_EXIT",
+        "longExit": "TIME_EXIT",
+        "sameEntry": true,
+        "sameSize": true
+      },
+      {
+        "planTimestamp": 1795010400000,
+        "module": "B_CRT",
+        "direction": -1,
+        "shortNetPnl": 10.2903035,
+        "longNetPnl": 5.9658711,
+        "netPnlDelta": -4.3244324,
+        "holdMinutesDelta": 15,
+        "shortExit": "TIME_EXIT",
+        "longExit": "TIME_EXIT",
+        "sameEntry": true,
+        "sameSize": true
+      },
+      {
+        "planTimestamp": 1795435800000,
+        "module": "C_TURTLE_SOUP",
+        "direction": -1,
+        "shortNetPnl": 7.99219,
+        "longNetPnl": -11.40975,
+        "netPnlDelta": -19.40194,
+        "holdMinutesDelta": 15,
+        "shortExit": "TIME_EXIT",
+        "longExit": "TIME_EXIT",
+        "sameEntry": true,
+        "sameSize": true
+      },
+      {
+        "planTimestamp": 1795528500000,
+        "module": "B_CRT",
+        "direction": 1,
+        "shortNetPnl": -16.80886,
+        "longNetPnl": -16.1365056,
+        "netPnlDelta": 0.6723543999999997,
+        "holdMinutesDelta": 0,
+        "shortExit": "STOP_LOSS_HIT",
+        "longExit": "STOP_LOSS_HIT",
+        "sameEntry": true,
+        "sameSize": false
+      }
+    ]
+  }
+}

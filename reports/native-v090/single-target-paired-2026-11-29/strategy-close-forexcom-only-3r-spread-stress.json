@@ -1,0 +1,71 @@
+{
+  "settings": {
+    "scriptVersion": "0.9.0-single-target-forexcom.1",
+    "symbol": "FOREXCOM:XAUUSD",
+    "timeframe": "5",
+    "entryMode": "Close",
+    "accountCurrency": "USD",
+    "firstLoadedBar": 1793574000000,
+    "endObserved": 1795809000000,
+    "loadedBars": 5464,
+    "enabledModules": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "session": "London",
+    "sessionFilter": true,
+    "stopMode": "Structure",
+    "minNetR": 3,
+    "modeledCommissionPct": 0.01,
+    "modeledSlippageTicks": 2,
+    "modeledSpreadTicks": 0,
+    "entryExpiryBars": 3,
+    "timeExitMinutes": 15,
+    "researchStart": 1793923200000,
+    "researchEnd": 1795737600000
+  },
+  "positions": 8,
+  "recordedNet": 39.1740092,
+  "totalQuantity": 18.1,
+  "netBreakEvenSpread": 2.164309900552486,
+  "scenarios": [
+    {
+      "roundTripSpread": 0,
+      "extraCost": 0,
+      "netPnl": 39.1740092,
+      "wins": 6,
+      "winRate": 0.75,
+      "priorPlansMeetingFloor": 8
+    },
+    {
+      "roundTripSpread": 0.2,
+      "extraCost": 3.6200000000000006,
+      "netPnl": 35.5540092,
+      "wins": 6,
+      "winRate": 0.75,
+      "priorPlansMeetingFloor": 8
+    },
+    {
+      "roundTripSpread": 0.5,
+      "extraCost": 9.05,
+      "netPnl": 30.1240092,
+      "wins": 6,
+      "winRate": 0.75,
+      "priorPlansMeetingFloor": 6
+    },
+    {
+      "roundTripSpread": 1,
+      "extraCost": 18.1,
+      "netPnl": 21.0740092,
+      "wins": 6,
+      "winRate": 0.75,
+      "priorPlansMeetingFloor": 6
+    }
+  ]
+}

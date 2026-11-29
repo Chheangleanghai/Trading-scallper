@@ -1,0 +1,95 @@
+{
+  "settings": {
+    "scriptVersion": "0.9.0-single-target-fresh.1",
+    "symbol": "OANDA:XAUUSD",
+    "timeframe": "5",
+    "entryMode": "Close",
+    "accountCurrency": "USD",
+    "firstLoadedBar": 1793574000000,
+    "endObserved": 1795808700000,
+    "loadedBars": 5463,
+    "enabledModules": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "session": "London",
+    "sessionFilter": true,
+    "stopMode": "Structure",
+    "minNetR": 1.2,
+    "modeledCommissionPct": 0.01,
+    "modeledSlippageTicks": 2,
+    "modeledSpreadTicks": 0,
+    "entryExpiryBars": 3,
+    "timeExitMinutes": 15,
+    "researchStart": 1793923200000,
+    "researchEnd": 1795737600000
+  },
+  "counts": {
+    "plans": 17,
+    "acceptedPlans": 17,
+    "rejectedPlans": 0,
+    "closedPositions": 17,
+    "openPositions": 0,
+    "pendingOrders": 0,
+    "unfilledPlans": 0,
+    "closedExitRows": 17,
+    "openExitRows": 0,
+    "fillsOutsideRisk": 0
+  },
+  "performance": {
+    "wins": 10,
+    "losses": 7,
+    "breakevens": 0,
+    "targetExits": 0,
+    "winRate": 0.5882352941176471,
+    "winRateWilson95IID": {
+      "lower": 0.3600544264299978,
+      "upper": 0.7838894320978518
+    },
+    "netPnl": 8.913951598,
+    "netExpectancy": 0.524350094,
+    "closedCommission": 30.577708401999995,
+    "commissionsInExitRows": 30.577708402,
+    "maxDrawdown": 44.743207911
+  },
+  "weeksByPlanUtc": [
+    {
+      "weekStartUtc": "2026-11-02",
+      "closedPositions": 2,
+      "wins": 1,
+      "losses": 1,
+      "targetExits": 0,
+      "netPnl": 9.239339435
+    },
+    {
+      "weekStartUtc": "2026-11-09",
+      "closedPositions": 7,
+      "wins": 5,
+      "losses": 2,
+      "targetExits": 0,
+      "netPnl": 23.67637712
+    },
+    {
+      "weekStartUtc": "2026-11-16",
+      "closedPositions": 4,
+      "wins": 2,
+      "losses": 2,
+      "targetExits": 0,
+      "netPnl": -11.289125642
+    },
+    {
+      "weekStartUtc": "2026-11-23",
+      "closedPositions": 4,
+      "wins": 2,
+      "losses": 2,
+      "targetExits": 0,
+      "netPnl": -12.712639314999997
+    }
+  ]
+}

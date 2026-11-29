@@ -1,0 +1,79 @@
+{
+  "coverageMatched": true,
+  "coverageDifferences": [],
+  "planParity": true,
+  "fillParity": false,
+  "indicatorPlans": 37,
+  "strategyPlans": 37,
+  "matchedPlans": 37,
+  "observedFillPairs": 37,
+  "planDifferences": [],
+  "fillDifferences": [
+    {
+      "planTimestamp": 1793606700000,
+      "field": "fill",
+      "indicator": 3903.32,
+      "strategy": 3903.33
+    },
+    {
+      "planTimestamp": 1793625600000,
+      "field": "fill",
+      "indicator": 3898.52,
+      "strategy": 3898.53
+    },
+    {
+      "planTimestamp": 1793780700000,
+      "field": "fill",
+      "indicator": 4032.73,
+      "strategy": 4032.74
+    },
+    {
+      "planTimestamp": 1793806200000,
+      "field": "fill",
+      "indicator": 4035.49,
+      "strategy": 4035.5
+    },
+    {
+      "planTimestamp": 1793979000000,
+      "field": "fill",
+      "indicator": 4049.53,
+      "strategy": 4049.54
+    },
+    {
+      "planTimestamp": 1794388500000,
+      "field": "fill",
+      "indicator": 4053.76,
+      "strategy": 4053.77
+    },
+    {
+      "planTimestamp": 1794569400000,
+      "field": "fill",
+      "indicator": 3888.13,
+      "strategy": 3888.14
+    },
+    {
+      "planTimestamp": 1795086300000,
+      "field": "fill",
+      "indicator": 3733.93,
+      "strategy": 3733.94
+    },
+    {
+      "planTimestamp": 1795452900000,
+      "field": "fill",
+      "indicator": 3664.45,
+      "strategy": 3664.46
+    },
+    {
+      "planTimestamp": 1795528500000,
+      "field": "fill",
+      "indicator": 3620.71,
+      "strategy": 3620.72
+    },
+    {
+      "planTimestamp": 1795794000000,
+      "field": "fill",
+      "indicator": 3632.29,
+      "strategy": 3632.3
+    }
+  ]
+}

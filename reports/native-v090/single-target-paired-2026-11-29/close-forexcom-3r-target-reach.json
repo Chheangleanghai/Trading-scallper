@@ -1,0 +1,203 @@
+{
+  "settings": {
+    "scriptVersion": "0.9.0-single-target.1",
+    "symbol": "FOREXCOM:XAUUSD",
+    "timeframe": "5",
+    "entryMode": "Close",
+    "accountCurrency": "USD",
+    "firstLoadedBar": 1793574000000,
+    "endObserved": 1795809000000,
+    "loadedBars": 5464,
+    "enabledModules": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "session": "London",
+    "sessionFilter": true,
+    "stopMode": "Structure",
+    "minNetR": 3,
+    "modeledCommissionPct": 0.01,
+    "modeledSlippageTicks": 2,
+    "modeledSpreadTicks": 0,
+    "entryExpiryBars": 3,
+    "timeExitMinutes": 15,
+    "researchStart": 1793923200000,
+    "researchEnd": 1795737600000
+  },
+  "counts": {
+    "plans": 8,
+    "acceptedPlans": 8,
+    "rejectedPlans": 0,
+    "closedPositions": 8,
+    "openPositions": 0,
+    "pendingOrders": 0,
+    "unfilledPlans": 0,
+    "closedExitRows": 8,
+    "openExitRows": 0,
+    "fillsOutsideRisk": 0
+  },
+  "performance": {
+    "wins": 7,
+    "losses": 1,
+    "breakevens": 0,
+    "targetExits": 0,
+    "winRate": 0.875,
+    "winRateWilson95IID": {
+      "lower": 0.5291118177871464,
+      "upper": 0.9775825085499433
+    },
+    "netPnl": 42.7670857,
+    "netExpectancy": 5.3458857125,
+    "closedCommission": 14.1719143,
+    "commissionsInExitRows": 14.1719143,
+    "maxDrawdown": 16.80886
+  },
+  "weeksByPlanUtc": [
+    {
+      "weekStartUtc": "2026-11-02",
+      "closedPositions": 1,
+      "wins": 1,
+      "losses": 0,
+      "targetExits": 0,
+      "netPnl": 12.7734948
+    },
+    {
+      "weekStartUtc": "2026-11-09",
+      "closedPositions": 4,
+      "wins": 4,
+      "losses": 0,
+      "targetExits": 0,
+      "netPnl": 28.5199574
+    },
+    {
+      "weekStartUtc": "2026-11-16",
+      "closedPositions": 1,
+      "wins": 1,
+      "losses": 0,
+      "targetExits": 0,
+      "netPnl": 10.2903035
+    },
+    {
+      "weekStartUtc": "2026-11-23",
+      "closedPositions": 2,
+      "wins": 1,
+      "losses": 1,
+      "targetExits": 0,
+      "netPnl": -8.816669999999998
+    }
+  ],
+  "reachedClosestTarget": 0,
+  "indeterminateTargetReach": 0,
+  "outcomes": [
+    {
+      "planTimestamp": 1793964000000,
+      "module": "C_TURTLE_SOUP",
+      "direction": 1,
+      "structuralTarget": 4080.72,
+      "closestModeledTarget": 4079.42,
+      "grossBestPrice": 4073.35,
+      "grossBestR": 2.1815476190475147,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 6.070000000000164,
+      "reachedClosestTarget": false,
+      "actualExit": "TIME_EXIT"
+    },
+    {
+      "planTimestamp": 1794227400000,
+      "module": "B_CRT",
+      "direction": 1,
+      "structuralTarget": 4146.99,
+      "closestModeledTarget": 4140.18,
+      "grossBestPrice": 4118.92,
+      "grossBestR": 0.6005361930295511,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 21.26000000000022,
+      "reachedClosestTarget": false,
+      "actualExit": "TIME_EXIT"
+    },
+    {
+      "planTimestamp": 1794388500000,
+      "module": "E_SUPPLY",
+      "direction": -1,
+      "structuralTarget": 4013.72,
+      "closestModeledTarget": 4032.76,
+      "grossBestPrice": 4048.46,
+      "grossBestR": 0.8999999999999769,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 15.699999999999818,
+      "reachedClosestTarget": false,
+      "actualExit": "TIME_EXIT"
+    },
+    {
+      "planTimestamp": 1794403500000,
+      "module": "B_CRT",
+      "direction": -1,
+      "structuralTarget": 4013.72,
+      "closestModeledTarget": 4015.34,
+      "grossBestPrice": 4034.86,
+      "grossBestR": 0.7377963737796248,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 19.519999999999982,
+      "reachedClosestTarget": false,
+      "actualExit": "TIME_EXIT"
+    },
+    {
+      "planTimestamp": 1794481800000,
+      "module": "B_CRT",
+      "direction": -1,
+      "structuralTarget": 3924.75,
+      "closestModeledTarget": 3937.63,
+      "grossBestPrice": 3947.2400000000002,
+      "grossBestR": 1.316622691292831,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 9.610000000000127,
+      "reachedClosestTarget": false,
+      "actualExit": "TIME_EXIT"
+    },
+    {
+      "planTimestamp": 1795010400000,
+      "module": "B_CRT",
+      "direction": -1,
+      "structuralTarget": 3742.95,
+      "closestModeledTarget": 3751.79,
+      "grossBestPrice": 3777.08,
+      "grossBestR": 0.5790621592148204,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 25.289999999999964,
+      "reachedClosestTarget": false,
+      "actualExit": "TIME_EXIT"
+    },
+    {
+      "planTimestamp": 1795435800000,
+      "module": "C_TURTLE_SOUP",
+      "direction": -1,
+      "structuralTarget": 3526.93,
+      "closestModeledTarget": 3592.15,
+      "grossBestPrice": 3612.4700000000003,
+      "grossBestR": 0.6822429906541404,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 20.320000000000164,
+      "reachedClosestTarget": false,
+      "actualExit": "TIME_EXIT"
+    },
+    {
+      "planTimestamp": 1795528500000,
+      "module": "B_CRT",
+      "direction": 1,
+      "structuralTarget": 3646.73,
+      "closestModeledTarget": 3641.62,
+      "grossBestPrice": 3622.48,
+      "grossBestR": 0.2943143812709386,
+      "bestPriceIsUpperBound": false,
+      "gapToClosestTarget": 19.139999999999873,
+      "reachedClosestTarget": false,
+      "actualExit": "STOP_LOSS_HIT"
+    }
+  ]
+}

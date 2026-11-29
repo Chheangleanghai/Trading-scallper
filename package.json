@@ -11,13 +11,18 @@
     "typecheck": "tsc --noEmit",
     "pine:generate": "python3 scripts/generate_pine.py",
     "pine:check": "python3 scripts/generate_pine.py --check",
+    "pine:review:generate": "python3 scripts/generate_signal_quality_strategy.py",
+    "pine:review:check": "python3 scripts/generate_signal_quality_strategy.py --check",
+    "pine:single:generate": "python3 scripts/generate_single_target.py",
+    "pine:single:check": "python3 scripts/generate_single_target.py --check",
     "diagnostics:check": "python3 scripts/generate_signal_diagnostics.py --check",
     "pine:parse": "node scripts/check_pine.mjs",
     "audit:compare": "node scripts/compare-plan-audit.mjs",
+    "audit:single": "node scripts/compare-single-target.mjs",
     "audit:exits": "node scripts/analyze-strategy-exits.mjs",
     "package:share": "python3 scripts/package_share.py --output ../xauusd-smart-scalper-share.zip",
     "package:research": "python3 scripts/package_research.py",
-    "verify": "npm run typecheck && npm test && npm run pine:check && npm run diagnostics:check && npm run pine:parse"
+    "verify": "npm run typecheck && npm test && npm run pine:check && npm run diagnostics:check && npm run pine:review:check && npm run pine:single:check && npm run pine:parse"
   },
   "devDependencies": {
     "@opus-aether-ai/pine-transpiler": "0.4.11",

@@ -1,0 +1,25 @@
+{
+  "coverageMatched": true,
+  "coverageDifferences": [],
+  "planParity": true,
+  "fillParity": false,
+  "indicatorPlans": 37,
+  "strategyPlans": 37,
+  "matchedPlans": 37,
+  "observedFillPairs": 37,
+  "planDifferences": [],
+  "fillDifferences": [
+    {
+      "planTimestamp": 1793628000000,
+      "field": "fill",
+      "indicator": 3937.6,
+      "strategy": 3937.59
+    },
+    {
+      "planTimestamp": 1795690500000,
+      "field": "fill",
+      "indicator": 3558.89,
+      "strategy": 3558.88
+    }
+  ]
+}

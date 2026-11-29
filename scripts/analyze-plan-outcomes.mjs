@@ -14,7 +14,7 @@ function requireThat(condition, message) {
 }
 
 // A descriptive IID-binomial interval, not a forecast or a correction for serial dependence.
-function wilson95(wins, count) {
+export function wilson95(wins, count) {
   if (!count) return null;
   const z = 1.959963984540054;
   const p = wins / count;
