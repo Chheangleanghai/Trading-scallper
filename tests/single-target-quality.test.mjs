@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { analyzeForexcomSpreadStress, analyzeSingleTargetQuality, analyzeSingleTargetReach, compareSingleTargetHoldingLimits, compareSingleTargetThresholds } from "../scripts/analyze-single-target-quality.mjs";
+import { analyzeForexcomNativeSpread, analyzeForexcomSpreadStress, analyzeSingleTargetQuality, analyzeSingleTargetReach, compareSingleTargetHoldingLimits, compareSingleTargetThresholds } from "../scripts/analyze-single-target-quality.mjs";
 
 const start = 1_793_574_000_000;
 const context = {
@@ -108,6 +108,23 @@ it("charges one extra round-trip spread at the original size and keeps zero-prof
   expect(() => analyzeForexcomSpreadStress(capture(plans, positions, { modeledSpreadTicks: 1 }))).toThrow(/zero modeled spread/);
 });
 
+it("charges the native rerun's logged allowance only to completed positions", () => {
+  const plans = [planAt(1), planAt(2), planAt(3, { executionAccepted: false })];
+  const positions = [positionFor(plans[0], 4.5, 1), positionFor(plans[1], 5, 1.25)];
+  const log = capture(plans, positions, { modeledSpreadTicks: 50, crtDisplacement: true });
+  const events = positions.map((position) => record("EVENT", {
+    kind: "ENTRY_TRIGGERED", planTimestamp: position.planTimestamp, module: position.module,
+    observedAt: position.entryTime + 300_000, fill: position.actualEntry,
+  }));
+  const result = analyzeForexcomNativeSpread([...events, log].join("\n"));
+  expect(result.crtDisplacement).toBe(true);
+  expect(result.counts).toMatchObject({ rejectedPlans: 1, closedPositions: 2 });
+  expect(result.emulatorPerformance).toMatchObject({ netPnl: 9.5, wins: 2, closedCommission: 2.25 });
+  expect(result.spreadAdjustment).toEqual({ roundTripSpreadPerUnit: 0.5, totalCost: 10, netPnl: -0.5, wins: 0, losses: 1, breakevens: 1, winRate: 0 });
+  expect(result.trades.map(({ netAfterSpread }) => netAfterSpread)).toEqual([-0.5, 0]);
+  expect(() => analyzeForexcomNativeSpread(log)).toThrow(/captured fill count/);
+});
+
 it("restores percentage entry commission before comparing native excursion to the feasible net target", () => {
   const long = planAt(1, { direction: 1, entry: 4000, estimatedEntry: 4000, sl: 3998, tp: 4015, netR: 4 });
   const short = planAt(2, { direction: -1, entry: 4000, estimatedEntry: 4000, sl: 4002, tp: 3985, netR: 4 });
@@ -199,11 +216,21 @@ it("requires only the holding limit to change and does not assign a delta to an 
     exactPlans: 0, closedInBoth: 0, pairedNetPnlDelta: null, outcomes: [],
   });
   expect(() => compareSingleTargetHoldingLimits(long, short)).toThrow(/15-minute control first/);
-  expect(() => compareSingleTargetHoldingLimits(short, short)).toThrow(/30-minute holding limit second/);
+  expect(() => compareSingleTargetHoldingLimits(short, short)).toThrow(/30-minute or 45-minute holding limit second/);
   expect(() => compareSingleTargetHoldingLimits(short, capture([], [], { timeExitMinutes: 30, endObserved: settings.endObserved + 300_000 })))
     .toThrow(/mismatch: endObserved/);
   expect(() => compareSingleTargetHoldingLimits(short, capture([], [], { timeExitMinutes: 30, minNetR: 3 })))
     .toThrow(/mismatch: minNetR/);
+});
+
+it("compares a 45-minute hold only with the same recorded CRT filter setting", () => {
+  const control = capture([], [], { crtDisplacement: true });
+  const longerHold = capture([], [], { timeExitMinutes: 45, crtDisplacement: true });
+  expect(compareSingleTargetHoldingLimits(control, longerHold).long.settings.timeExitMinutes).toBe(45);
+  expect(() => compareSingleTargetHoldingLimits(control, capture([], [], { timeExitMinutes: 45, crtDisplacement: false })))
+    .toThrow(/mismatch: crtDisplacement/);
+  expect(() => compareSingleTargetHoldingLimits(control, capture([], [], { timeExitMinutes: 45 })))
+    .toThrow(/mismatch: crtDisplacement/);
 });
 
 it("keeps open positions and their partial exit accounting separate from closed results", () => {

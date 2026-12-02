@@ -3,7 +3,17 @@
   "question": "Does requiring at least 3.0 planned net reward/risk improve the all-module single-target Close strategy on new XAUUSD data?",
   "source": "pine/experiments/strategy_single_target.pine",
   "sourceSha256": "4edcc35e0e93a9bcfdeb30833af359d3302f0eb66b2cb7377540ea7c8f13ff45",
+  "auditSourceSha256": "7c47b207d1ab6f596f48eca06ba78d26c565fa75a7e499c8813882e6f2307a86",
   "scriptVersion": "0.9.0-single-target.1",
+  "runtimeAudit": {
+    "declaredOn": "2026-12-01T07:40:04Z",
+    "reason": "The original audit hit TradingView's calculation limit before the first eligible London session. The runtime audit reproduced the November 1.2R and 3.0R control trade records with CRT displacement disabled.",
+    "scriptVersion": "0.9.0-crt-runtime-audit.1",
+    "coverageParentSha256": "ddc8205d43e984cee4b7f4b296e81201e1725640ed9651e3c60d12edf2b35100",
+    "auditSourceSha256": "b6ec19102f32a2e26d1ac2edda502b267024157dc0d89e7e0e2e7f6db2615609",
+    "confirmationBodyAtr": 0.7,
+    "crtDisplacement": false
+  },
   "symbol": "FOREXCOM:XAUUSD",
   "timeframeMinutes": 5,
   "chartType": "Standard candles",

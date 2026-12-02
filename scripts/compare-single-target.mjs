@@ -45,7 +45,7 @@ function validPlan(plan, summary) {
     ordered(plan.entry) && ordered(plan.estimatedEntry) && typeof plan.executionAccepted === "boolean";
 }
 
-function indexCapture(text, side) {
+export function indexSingleTargetCapture(text, side) {
   const plans = new Map();
   const fills = new Map();
   let summary;
@@ -103,8 +103,8 @@ function fieldsDiff(left, right, fields, context = {}) {
 }
 
 export function compareSingleTargetCaptures(indicatorText, strategyText) {
-  const indicator = indexCapture(indicatorText, "indicator");
-  const strategy = indexCapture(strategyText, "strategy");
+  const indicator = indexSingleTargetCapture(indicatorText, "indicator");
+  const strategy = indexSingleTargetCapture(strategyText, "strategy");
   const coverageDifferences = fieldsDiff(indicator.summary, strategy.summary, settingsFields);
   const coverageMatched = coverageDifferences.length === 0;
   const planDifferences = [];

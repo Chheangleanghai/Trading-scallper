@@ -13,4 +13,22 @@ The Telegram fetch timeout is 2.2 seconds; Vercel maximum duration is 10 seconds
 
 Messages escape all dynamic string markup, display actual signal prices and R ratios, and format the event timestamp in Asia/Phnom_Penh (UTC+7), falling back to plan time for older payloads. The plan timestamp is also shown in UTC. H1 context is frozen at plan confirmation. Signal price, planned entry and indicator/emulator filled entry are distinguished; initial SL and managed SL are separate. Notifications describe chart simulation, never a broker fill. V1 does not place trades.
 
+## Local delivery verification
+
+The webhook reads raw JSON first and accepts cached parsed JSON when the runtime has already consumed the stream. Both paths enforce the 8 KiB limit. An oversized streamed body returns HTTP 413 before forwarding a message. [Vercel request body](https://vercel.com/docs/functions/runtimes/node-js#request-body) · [Node.js stream iterator](https://nodejs.org/api/stream.html#readableiteratoroptions)
+
+The development outbox can use `sendTelegramWithOutcome` to schedule a rate-limited request at Telegram's specified retry time and record the message ID on success. A timeout or response that leaves delivery uncertain is flagged for review so the local worker does not send another copy automatically. This queue is available for local testing. The hosted webhook continues to use direct delivery. [Telegram response parameters](https://core.telegram.org/bots/api#responseparameters)
+
+## FOREX.com single-target Indicator
+
+Use [the alert-enabled Indicator](pine/experiments/indicator_single_target_forexcom_alerts.pine) or [the redesigned chart panel](pine/experiments/indicator_single_target_forexcom_panel.pine), with a relay deployment that accepts `targetMode: "SINGLE"` with one `tp` price. The relay also accepts older alerts with their original three ordered target prices.
+
+1. On a standard `FOREXCOM:XAUUSD` chart, load the Indicator and review its timeframe, strategy modules, risk filters and session. Disable **Restrict new plans to date window** for ongoing paper alerts.
+2. Enable **Send single-target webhook alerts** in the Indicator's Inputs. Create an alert with the Indicator as the condition and **Any alert() function call**. TradingView stores the script, symbol, timeframe and inputs when it creates the alert. Recreate it when those settings change.
+3. Enable **Webhook URL** and use the authenticated relay URL described above. This requires a TradingView plan that supports webhook alerts and two-factor authentication. Check **Webhook status** in TradingView's alert log and match its event ID to the Telegram message during the first authorized delivery test.
+
+BUY and SELL messages report a confirmed plan awaiting an estimated entry. Follow-up messages report the estimated entry, an expired or invalidated plan, or an estimated stop, target or time exit. Each message carries the same planned prices and its own stable event ID. The Indicator only sends on confirmed realtime bars. The research log input can output the same JSON for inspection on historical candles.
+
+TradingView gives a webhook three seconds to respond. It can resend eligible HTTP 5xx responses up to three times. The relay returns success after Telegram acknowledges the message. An ambiguous network timeout can cause a missed or duplicate notification, so compare event IDs when checking delivery. [TradingView webhook setup](https://www.tradingview.com/support/solutions/43000529348-how-to-configure-webhook-alerts/) · [TradingView webhook resubmission](https://www.tradingview.com/support/solutions/43000735201-webhook-resubmission/) · [TradingView alert snapshots](https://www.tradingview.com/pine-script-docs/faq/alerts/)
+
 [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage) · [Vercel Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)

@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePineCapture, readDiagnosticInput } from "./analyze-signal-diagnostics.mjs";
 import { wilson95 } from "./analyze-plan-outcomes.mjs";
+import { indexSingleTargetCapture } from "./compare-single-target.mjs";
 
 const marker = /\bSINGLE_TARGET_(PLAN|POSITION|SUMMARY) /;
 const planContext = ["scriptVersion", "symbol", "timeframe", "entryMode"];
@@ -12,6 +13,8 @@ const settingFields = [
   "timeExitMinutes", "researchStart", "researchEnd",
 ];
 const amountTolerance = 1e-6;
+// Verified in the native FOREXCOM:XAUUSD target-reach audit (USD, point value 1).
+const forexcomGoldTickSize = 0.01;
 const named = (value) => typeof value === "string" && value.trim().length > 0;
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const positiveInteger = (value) => count(value) && value > 0;
@@ -56,7 +59,7 @@ function validPlan(plan, summary) {
     ["entry", "estimatedEntry", "sl", "tp", "netR"].every((field) => positive(plan[field])) &&
     levels(plan.entry) && levels(plan.estimatedEntry) && plan.netR + 1e-8 >= summary.minNetR &&
     typeof plan.executionAccepted === "boolean" && named(plan.targetSource) &&
-    (summary.researchStart === null || (plan.planTimestamp >= summary.researchStart && plan.planTimestamp < summary.researchEnd));
+    (summary.researchStart === null || (plan.planTimestamp > summary.researchStart && plan.planTimestamp < summary.researchEnd));
 }
 
 function validPosition(position, plan, summary) {
@@ -69,7 +72,7 @@ function validPosition(position, plan, summary) {
     nonnegative(position.commission) && Number.isFinite(position.net);
 }
 
-function readCapture(text) {
+function readCapture(text, verifyEntryEvents = false) {
   const plans = new Map();
   const positions = new Map();
   let summary;
@@ -113,6 +116,14 @@ function readCapture(text) {
   for (const position of positions.values()) {
     assert(validPosition(position, plans.get(position.planTimestamp), summary),
       `Position does not match an accepted plan ${position.planTimestamp}`);
+  }
+  if (verifyEntryEvents) {
+    const { fills } = indexSingleTargetCapture(text, "strategy");
+    for (const position of positions.values()) {
+      const fill = fills.get(position.planTimestamp);
+      assert(fill?.fill === position.actualEntry && fill.observedAt >= position.entryTime,
+        `Entry event does not match completed position ${position.planTimestamp}`);
+    }
   }
   return { plans: [...plans.values()], positions: [...positions.values()], summary };
 }
@@ -203,9 +214,7 @@ export function analyzeForexcomSpreadStress(text) {
     capture.positions.every((position) => position.exitRows === 1),
     "Spread stress requires a flat, single-exit capture with zero modeled spread");
 
-  // The matching native FOREXCOM audit reports a point value of 1, so a
-  // $1 move per unit of XAUUSD produces $1 per unit of filled quantity.
-  const tickSize = 0.01;
+  const tickSize = forexcomGoldTickSize;
   const feeRate = settings.modeledCommissionPct / 100;
   const priorPlans = capture.plans.map(({ direction, estimatedEntry, sl, tp }) => {
     const stopFill = sl - direction * settings.modeledSlippageTicks * tickSize;
@@ -226,6 +235,39 @@ export function analyzeForexcomSpreadStress(text) {
       priorPlansMeetingFloor };
   });
   return { settings, positions: capture.positions.length, recordedNet: performance.netPnl, totalQuantity, netBreakEvenSpread, scenarios };
+}
+
+export function analyzeForexcomNativeSpread(text) {
+  const capture = readCapture(text, true);
+  const { settings, counts, performance } = summarizeCapture(capture);
+  assert(settings.symbol === "FOREXCOM:XAUUSD" && settings.accountCurrency === "USD",
+    "Native spread accounting requires FOREXCOM:XAUUSD in a USD account");
+  assert(!counts.openPositions && !counts.pendingOrders && capture.positions.every((position) => position.exitRows === 1),
+    "Native spread accounting requires a flat, single-exit capture");
+  const roundTripSpreadPerUnit = settings.modeledSpreadTicks * forexcomGoldTickSize;
+  // The allowance changes qualification and sizing. The emulator's P&L already includes configured fees and slippage.
+  const trades = capture.positions.map(({ planTimestamp, module, finalExit, initialQty, net }) => {
+    const spreadCost = initialQty * roundTripSpreadPerUnit;
+    return { planTimestamp, module, finalExit, initialQty, emulatorNet: net, spreadCost, netAfterSpread: net - spreadCost };
+  });
+  const wins = trades.filter((trade) => trade.netAfterSpread > 1e-9).length;
+  const losses = trades.filter((trade) => trade.netAfterSpread < -1e-9).length;
+  return {
+    settings,
+    crtDisplacement: capture.summary.crtDisplacement ?? null,
+    counts,
+    emulatorPerformance: performance,
+    spreadAdjustment: {
+      roundTripSpreadPerUnit,
+      totalCost: total(trades, "spreadCost"),
+      netPnl: total(trades, "netAfterSpread"),
+      wins,
+      losses,
+      breakevens: trades.length - wins - losses,
+      winRate: trades.length ? wins / trades.length : null,
+    },
+    trades,
+  };
 }
 
 function nearestNetTarget(plan, summary, tick) {
@@ -289,12 +331,29 @@ function requireMatchingSettings(control, candidate, changedField) {
   }
 }
 
-export function compareSingleTargetThresholds(controlText, candidateText) {
-  const control = analyzeSingleTargetQuality(controlText);
-  const candidate = analyzeSingleTargetQuality(candidateText);
+export function compareSingleTargetThresholds(controlText, candidateText, { verifyEntryEvents = false, requireCrtDisabled = false } = {}) {
+  const controlCapture = readCapture(controlText, verifyEntryEvents);
+  const candidateCapture = readCapture(candidateText, verifyEntryEvents);
+  const control = summarizeCapture(controlCapture);
+  const candidate = summarizeCapture(candidateCapture);
   requireMatchingSettings(control, candidate, "minNetR");
+  if (requireCrtDisabled) {
+    assert(controlCapture.summary.crtDisplacement === false && candidateCapture.summary.crtDisplacement === false,
+      "Threshold runtime audit requires CRT displacement off in both runs");
+  }
   assert(control.settings.minNetR < candidate.settings.minNetR,
     "The candidate must have a higher minimum modeled net reward/risk than the control");
+  return { control, candidate };
+}
+
+export function compareSingleTargetCrtDisplacement(controlText, candidateText) {
+  const controlCapture = readCapture(controlText, true);
+  const candidateCapture = readCapture(candidateText, true);
+  assert(controlCapture.summary.crtDisplacement === false && candidateCapture.summary.crtDisplacement === true,
+    "Expected CRT displacement off in the control and on in the candidate");
+  const control = summarizeCapture(controlCapture);
+  const candidate = summarizeCapture(candidateCapture);
+  requireMatchingSettings(control, candidate);
   return { control, candidate };
 }
 
@@ -348,14 +407,18 @@ function compareMatchedPlans(shortCapture, longCapture) {
   };
 }
 
-export function compareSingleTargetHoldingLimits(shortText, longText) {
-  const shortCapture = readCapture(shortText);
-  const longCapture = readCapture(longText);
+export function compareSingleTargetHoldingLimits(shortText, longText, { verifyEntryEvents = false } = {}) {
+  const shortCapture = readCapture(shortText, verifyEntryEvents);
+  const longCapture = readCapture(longText, verifyEntryEvents);
   const short = summarizeCapture(shortCapture);
   const long = summarizeCapture(longCapture);
   requireMatchingSettings(short, long, "timeExitMinutes");
-  assert(short.settings.timeExitMinutes === 15 && long.settings.timeExitMinutes === 30,
-    "Provide the 15-minute control first and the 30-minute holding limit second");
+  const shortCrt = shortCapture.summary.crtDisplacement;
+  const longCrt = longCapture.summary.crtDisplacement;
+  assert(shortCrt === longCrt && (shortCrt === undefined || typeof shortCrt === "boolean"),
+    "Capture setting mismatch: crtDisplacement");
+  assert(short.settings.timeExitMinutes === 15 && [30, 45].includes(long.settings.timeExitMinutes),
+    "Provide the 15-minute control first and the 30-minute or 45-minute holding limit second");
   return { short, long, matchingPlans: compareMatchedPlans(shortCapture, longCapture) };
 }
 
@@ -364,18 +427,21 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const compareHolds = args[0] === "--compare-holds";
   const targetReach = args[0] === "--target-reach";
   const spreadStress = args[0] === "--spread-stress";
-  const [capture, candidate, ...extra] = compareHolds || targetReach || spreadStress ? args.slice(1) : args;
-  if (!capture || extra.length || (compareHolds && !candidate) || ((targetReach || spreadStress) && candidate)) {
+  const nativeSpread = args[0] === "--native-spread";
+  const singleCapture = targetReach || spreadStress || nativeSpread;
+  const [capture, candidate, ...extra] = compareHolds || singleCapture ? args.slice(1) : args;
+  if (!capture || extra.length || (compareHolds && !candidate) || (singleCapture && candidate)) {
     console.error("Usage: node scripts/analyze-single-target-quality.mjs <control-log-or-csv> [candidate-log-or-csv]");
-    console.error("       node scripts/analyze-single-target-quality.mjs --compare-holds <15-minute-log-or-csv> <30-minute-log-or-csv>");
+    console.error("       node scripts/analyze-single-target-quality.mjs --compare-holds <15-minute-log-or-csv> <30-or-45-minute-log-or-csv>");
     console.error("       node scripts/analyze-single-target-quality.mjs --target-reach <audit-log-or-csv>");
     console.error("       node scripts/analyze-single-target-quality.mjs --spread-stress <forexcom-log-or-csv>");
+    console.error("       node scripts/analyze-single-target-quality.mjs --native-spread <forexcom-log-or-csv>");
     process.exitCode = 2;
   } else {
     try {
       const control = readDiagnosticInput(capture);
       const compare = compareHolds ? compareSingleTargetHoldingLimits : compareSingleTargetThresholds;
-      const analyze = targetReach ? analyzeSingleTargetReach : spreadStress ? analyzeForexcomSpreadStress : analyzeSingleTargetQuality;
+      const analyze = targetReach ? analyzeSingleTargetReach : spreadStress ? analyzeForexcomSpreadStress : nativeSpread ? analyzeForexcomNativeSpread : analyzeSingleTargetQuality;
       const report = candidate ? compare(control, readDiagnosticInput(candidate)) : analyze(control);
       console.log(JSON.stringify(report, null, 2));
     } catch (error) {

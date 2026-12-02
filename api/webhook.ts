@@ -7,6 +7,8 @@ interface Request {
   body?: unknown;
   headers: Record<string, string | string[] | undefined>;
   [Symbol.asyncIterator]?: () => AsyncIterator<Uint8Array>;
+  iterator?: (options: { destroyOnReturn: boolean }) => AsyncIterableIterator<Uint8Array>;
+  resume?: () => unknown;
 }
 interface Response {
   status(code: number): Response;
@@ -56,8 +58,11 @@ export default async function webhook(req: Request, res: Response) {
   try {
     signal = validate(await readJsonBody(req));
   } catch (error) {
-    if (error instanceof PayloadTooLargeError)
+    if (error instanceof PayloadTooLargeError) {
+      // Drain unread bytes without delaying the oversized-body response.
+      req.resume?.();
       return res.status(413).json({ error: "Payload too large" });
+    }
     return res.status(400).json({ error: "Invalid signal" });
   }
   try {
@@ -74,25 +79,30 @@ class PayloadTooLargeError extends Error {}
 
 async function readJsonBody(req: Request): Promise<unknown> {
   if (req[Symbol.asyncIterator]) {
+    // Node normally destroys IncomingMessage when the iterator exits early.
+    // Keep the connection usable long enough to send the HTTP error response.
+    const stream = req.iterator?.({ destroyOnReturn: false }) ?? (req as Request & AsyncIterable<Uint8Array>);
     const chunks: Buffer[] = [];
     let byteLength = 0;
-    for await (const chunk of req as Request & AsyncIterable<Uint8Array>) {
+    for await (const chunk of stream) {
       const buffer = Buffer.from(chunk);
       byteLength += buffer.byteLength;
       if (byteLength > 8192) throw new PayloadTooLargeError();
       chunks.push(buffer);
     }
-    const source = new TextDecoder("utf-8", { fatal: true }).decode(
-      Buffer.concat(chunks),
-    );
-    if (!source) throw new Error("Empty body");
-    return JSON.parse(source) as unknown;
+    if (byteLength > 0) {
+      const source = new TextDecoder("utf-8", { fatal: true }).decode(
+        Buffer.concat(chunks),
+      );
+      return JSON.parse(source) as unknown;
+    }
   }
 
-  // Plain objects support local handler tests and runtimes that pre-parse JSON.
+  // Some runtimes already consumed the stream and expose a cached parsed body.
+  const body = req.body;
   const source =
-    typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+    typeof body === "string" ? body : JSON.stringify(body);
   if (!source) throw new Error("Empty body");
   if (Buffer.byteLength(source) > 8192) throw new PayloadTooLargeError();
-  return typeof req.body === "string" ? JSON.parse(source) as unknown : req.body;
+  return typeof body === "string" ? JSON.parse(source) as unknown : body;
 }

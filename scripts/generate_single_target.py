@@ -3,6 +3,7 @@
 import argparse
 import re
 import sys
+from hashlib import sha256
 from textwrap import indent
 
 from generate_signal_quality_strategy import INDICATOR, PINE, replace_once
@@ -174,6 +175,16 @@ def target_reach_audit(source: str) -> str:
     return replace_once(source, position_log, probe + position_log)
 
 
+def forward_coverage_audit(source: str, *, log_body_atr: bool = False) -> str:
+    parent_hash = sha256(source.encode('utf-8')).hexdigest()
+    audit = replace_once(include('forward_coverage'), '__PARENT_SHA256__', parent_hash)
+    if log_body_atr:
+        counts = "        coverage += ',\"windowBars\":'"
+        audit = replace_once(audit, counts,
+                             "        coverage += ',\"confirmationBodyAtr\":' + str.tostring(minDisp)\n" + counts)
+    return source + '\n' + audit
+
+
 def fresh_confirmation(source: str, original_title: str) -> str:
     source = replace_once(source, original_title + '"', '· Single Target Fresh Confirmation"')
     source = replace_once(source, '0.9.0-single-target.1', '0.9.0-single-target-fresh.1')
@@ -194,9 +205,7 @@ def fresh_confirmation(source: str, original_title: str) -> str:
     return replace_once(source, include('display'), include('fresh_confirmation_display'))
 
 
-def forexcom_only(source: str) -> str:
-    source = replace_once(source, '· Single Target Fresh Confirmation"', '· FOREX.com Single Target"')
-    source = replace_once(source, '0.9.0-single-target-fresh.1', '0.9.0-single-target-forexcom.1')
+def restrict_forexcom(source: str) -> str:
     source = replace_once(
         source,
         "restrictToGold = input.bool(true, 'Allow entry plans only on XAU/USD', group='Execution model')\n"
@@ -205,6 +214,99 @@ def forexcom_only(source: str) -> str:
     )
     source = replace_once(source, "'Entry plans are limited to XAU/USD'", "'Use FOREXCOM:XAUUSD for entry plans'")
     return replace_once(source, "minRR = input.float(1.2,", "minRR = input.float(3.0,")
+
+
+def forexcom_only(source: str) -> str:
+    source = replace_once(source, '· Single Target Fresh Confirmation"', '· FOREX.com Single Target"')
+    source = replace_once(source, '0.9.0-single-target-fresh.1', '0.9.0-single-target-forexcom.1')
+    return restrict_forexcom(source)
+
+
+def crt_displacement_research(source: str) -> str:
+    source = restrict_forexcom(source)
+    source = replace_once(source, '· Single Target"', '· FOREX.com CRT Displacement Research"')
+    source = replace_once(source, '0.9.0-single-target.1', '0.9.0-crt-displacement.1')
+    source = replace_once(source, "crtTF = input.timeframe", """requireCrtDisplacement = input.bool(false, 'CRT: require a displaced confirmation close', group='Research', tooltip='Uses the existing minimum body ATR setting. A weak close leaves the setup waiting for a stronger directional close while it remains valid.')
+crtTF = input.timeframe""")
+    source = replace_once(source, '        candB.confirmBreak(bar_index, time_close, open, close)',
+                          '        if not requireCrtDisplacement or bodyDisplacement\n'
+                          '            candB.confirmBreak(bar_index, time_close, open, close)')
+    if "bool useBroker = true" in source:
+        summary = "    event += ',\"entryMode\":\"' + jsonEscape(entryMode) + '\",\"entryExpiryBars\":'"
+        source = replace_once(source, summary,
+                              "    event += ',\"crtDisplacement\":' + (requireCrtDisplacement ? 'true' : 'false')\n" + summary)
+    return source
+
+
+def crt_runtime_audit(source: str) -> str:
+    source = replace_once(source, '· FOREX.com CRT Displacement Research"', '· FOREX.com CRT Runtime Audit"')
+    source = replace_once(source, '0.9.0-crt-displacement.1', '0.9.0-crt-runtime-audit.1')
+    source = replace_once(source, 'var float srHigh = na',
+                          'var array<Candidate> supplyDemandCandidates = array.from(candDemand, candSupply)\nvar float srHigh = na')
+    source = replace_once(source, 'for c in array.from(candDemand, candSupply)', 'for c in supplyDemandCandidates')
+    source = replace_once(source, 'if barstate.isconfirmed\n    decisionState :=',
+                          'if barstate.isconfirmed and showPlanPanel\n    decisionState :=')
+    source = replace_once(source, '''    if not entryTriggered and planSlotAvailable(active, pending, brokerBusy, cancelOrder)
+        for c in candidates
+            if c.enabled and c.ready
+                int direction''', '''    if not entryTriggered and planSlotAvailable(active, pending, brokerBusy, cancelOrder)
+        bool windowOK = researchBarAllowed(useResearchWindow, researchStart, researchEnd, time, time_close)
+        for c in candidates
+            if c.enabled and c.ready
+                // The research window is the first rejection check. Preserve candidate state and skip price analysis.
+                if not windowOK
+                    c.rejectionReason := 'Outside research date window'
+                    validationReason := strategyName(c.id) + ': ' + c.rejectionReason
+                    c.confirmationTime := time_close
+                    continue
+                int direction''')
+    source = replace_once(source, 'candidateRejection(researchBarAllowed(useResearchWindow, researchStart, researchEnd, time, time_close),',
+                          'candidateRejection(windowOK,')
+    source = replace_once(source, "[hClose, hEMA] = request.security(syminfo.tickerid, '60', [close[1], ta.ema(close, 50)[1]], lookahead=barmerge.lookahead_on)",
+                          "[hClose, hEMA, forwardConfirmedH1Close] = request.security(syminfo.tickerid, '60', [close[1], ta.ema(close, 50)[1], time_close[1]], lookahead=barmerge.lookahead_on)")
+    return replace_once(forward_coverage_audit(source, log_body_atr=True),
+                        "int forwardConfirmedH1Close = request.security(syminfo.tickerid, '60', time_close[1], lookahead=barmerge.lookahead_on)\n", '')
+
+
+def single_target_alerts(source: str) -> str:
+    """Add optional alert delivery to the exact FOREX.com research Indicator."""
+    source = replace_once(source, '· FOREX.com CRT Displacement Research"', '· FOREX.com Single Target Alerts"')
+    source = replace_once(source, '0.9.0-crt-displacement.1', '0.9.0-forexcom-alerts.1')
+
+    def alert_block(content: str, prefix: str = '') -> str:
+        return indent('// SINGLE_TARGET_ALERTS_BEGIN\n' + content.rstrip() + '\n// SINGLE_TARGET_ALERTS_END\n', prefix)
+
+    anchor = 'const string SCRIPT_VERSION'
+    source = replace_once(source, anchor, alert_block(
+        "sendSingleTargetAlerts = input.bool(false, 'Send single-target webhook alerts', group='Alerts')"
+    ) + anchor)
+    anchor = "var string signalAlignment = 'NEUTRAL'\n"
+    source = replace_once(source, anchor, anchor + alert_block("var string singleAlertH1 = 'Neutral'\nvar int singleAlertQuality = 0"))
+    source = replace_once(source, 'logTransition(string kind) =>', alert_block(include('alerts')) + 'logTransition(string kind) =>')
+    source = replace_once(source, "logTransition(string kind) =>\n    if auditLog", "logTransition(string kind) =>\n" + alert_block("""
+if kind == 'ENTRY_TRIGGERED'
+    emitSingleTargetAlert('ENTRY_TRIGGERED', 'ENTRY_TRIGGERED', 'Entry estimate observed on a confirmed candle')
+else if kind == 'ENTRY_CANCELLED'
+    emitSingleTargetAlert('SIGNAL_INVALIDATED', status == 'EXPIRED' ? 'EXPIRED' : 'INVALIDATED', lastPlanOutcome)
+else if kind == 'STOP_LOSS_HIT' or kind == 'TARGET_HIT' or kind == 'TIME_EXIT'
+    string reason = kind == 'STOP_LOSS_HIT' ? 'STOP' : kind == 'TARGET_HIT' ? 'TARGET' : 'TIME_EXIT'
+    emitSingleTargetAlert('TRADE_CLOSED', 'CLOSED', lastPlanOutcome, reason)
+""".strip(), '    ') + '    if auditLog')
+    anchor = '            signalReason := setupExplanation(selectedStrategy)'
+    source = replace_once(source, anchor, alert_block(
+        "singleAlertH1 := hTrend == 1 ? 'Bullish' : hTrend == -1 ? 'Bearish' : 'Neutral'\nsingleAlertQuality := bestScore", '            '
+    ) + anchor)
+    anchor = "            status := 'ENTRY_PENDING'\n"
+    return replace_once(source, anchor, anchor + alert_block(
+        "emitSingleTargetAlert(dir == 1 ? 'BUY_SIGNAL' : 'SELL_SIGNAL', 'CONFIRMED', signalReason)", '            '
+    ))
+
+
+def single_target_panel(source: str) -> str:
+    source = replace_once(source, '· FOREX.com Single Target Alerts"', '· FOREX.com Single Target Panel"')
+    anchor = "showPlanPanel = input.bool(true, 'Show plan and confirmation panel', group='Chart style')\n"
+    source = replace_once(source, anchor, anchor + "singlePanelCorner = input.string('Top right', 'Plan panel position', options=['Top right', 'Top left', 'Bottom right', 'Bottom left'], group='Chart style')\n")
+    return replace_block(source, 'color singlePanelBackground =', 'if auditLog and newSignal', include('panel') + '\n')
 
 
 def review_estimates(source: str) -> str:
@@ -243,6 +345,11 @@ def main() -> None:
     mode.add_argument('--check', action='store_true', help='Check that the generated scripts match their working copies.')
     mode.add_argument('--audit-indicator', action='store_true', help='Print an Indicator copy with capture coverage to stdout.')
     mode.add_argument('--audit-target-reach', action='store_true', help='Print a Strategy copy with favorable-excursion audit fields.')
+    mode.add_argument('--audit-forward-coverage', action='store_true', help='Print a Strategy copy with a read-only forward-window coverage check.')
+    mode.add_argument('--audit-crt-displacement', action='store_true', help='Print the CRT research Strategy with the forward coverage check.')
+    mode.add_argument('--audit-crt-runtime', action='store_true', help='Print the separate CRT runtime experiment with the coverage check.')
+    mode.add_argument('--alert-indicator', action='store_true', help='Print the separate FOREX.com single-target Indicator with webhook alerts.')
+    mode.add_argument('--panel-indicator', action='store_true', help='Print the alert-enabled FOREX.com Indicator with the updated panel.')
     args = parser.parse_args()
     shared = indicator()
     overlay = shared.replace('    // BROKER_SYNC\n', '').replace('// STRATEGY_ORDER_ADAPTER\n', '')
@@ -251,6 +358,24 @@ def main() -> None:
         return
     if args.audit_target_reach:
         sys.stdout.buffer.write(target_reach_audit(strategy(shared)).encode('utf-8'))
+        return
+    if args.audit_forward_coverage:
+        sys.stdout.buffer.write(forward_coverage_audit(strategy(shared)).encode('utf-8'))
+        return
+    if args.audit_crt_displacement:
+        sys.stdout.buffer.write(forward_coverage_audit(crt_displacement_research(strategy(shared)), log_body_atr=True).encode('utf-8'))
+        return
+    if args.audit_crt_runtime:
+        sys.stdout.buffer.write(crt_runtime_audit(crt_displacement_research(strategy(shared))).encode('utf-8'))
+        return
+    crt_indicator = crt_displacement_research(overlay)
+    alerts_indicator = single_target_alerts(crt_indicator)
+    if args.alert_indicator:
+        sys.stdout.buffer.write(alerts_indicator.encode('utf-8'))
+        return
+    panel_indicator = single_target_panel(alerts_indicator)
+    if args.panel_indicator:
+        sys.stdout.buffer.write(panel_indicator.encode('utf-8'))
         return
     execution_review = review_estimates(overlay)
     broker = strategy(shared)
@@ -264,6 +389,10 @@ def main() -> None:
         'strategy_single_target_fresh_confirmation.pine': fresh_strategy,
         'indicator_single_target_forexcom.pine': forexcom_only(fresh_indicator),
         'strategy_single_target_forexcom.pine': forexcom_only(fresh_strategy),
+        'indicator_single_target_crt_displacement.pine': crt_indicator,
+        'strategy_single_target_crt_displacement.pine': crt_displacement_research(broker),
+        'indicator_single_target_forexcom_alerts.pine': alerts_indicator,
+        'indicator_single_target_forexcom_panel.pine': panel_indicator,
     }
     for filename, generated in builds.items():
         output = EXPERIMENTS / filename

@@ -9,7 +9,7 @@ export const events = [
   "SIGNAL_INVALIDATED",
   "TRADE_CLOSED",
 ] as const;
-export interface Signal extends SignalMetadata {
+interface SignalCore extends SignalMetadata {
   eventId: string;
   eventType: (typeof events)[number];
   symbol: string;
@@ -18,13 +18,15 @@ export interface Signal extends SignalMetadata {
   strategy: string;
   entry: number;
   sl: number;
-  tp1: number;
-  tp2: number;
-  tp3: number;
   quality: number;
   timestamp: number;
   h1Trend: string;
 }
+
+export type Signal = SignalCore & (
+  | { targetMode: "SINGLE"; tp: number; tp1?: never; tp2?: never; tp3?: never }
+  | { targetMode?: never; tp?: never; tp1: number; tp2: number; tp3: number }
+);
 
 export type ExecutionModel = "INDICATOR_ESTIMATE" | "STRATEGY_EMULATOR";
 export interface SignalMetadata {
@@ -50,7 +52,7 @@ export interface SignalMetadata {
     | "CLOSED";
   entryMode?: "Close" | "Limit" | "Breakout";
   executionModel?: ExecutionModel;
-  closeReason?: 'STOP' | 'TP1' | 'TP2' | 'TP3' | 'TIME_EXIT' | 'CLOSED_OTHER';
+  closeReason?: 'STOP' | 'TARGET' | 'TP1' | 'TP2' | 'TP3' | 'TIME_EXIT' | 'CLOSED_OTHER';
   closedAt?: number;
   exitPrice?: number;
   realizedNet?: number;

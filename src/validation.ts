@@ -1,4 +1,16 @@
 import { events, type Signal } from "./types.js";
+
+const singleTargetStatuses: Partial<Record<Signal["eventType"], readonly NonNullable<Signal["status"]>[]>> = {
+  BUY_SIGNAL: ["CONFIRMED"],
+  SELL_SIGNAL: ["CONFIRMED"],
+  ENTRY_TRIGGERED: ["ENTRY_TRIGGERED"],
+  SIGNAL_INVALIDATED: ["INVALIDATED", "EXPIRED"],
+  TRADE_CLOSED: ["CLOSED"],
+};
+const partialTargets = ["tp1", "tp2", "tp3"] as const;
+const singleTargetClosureReasons = ["STOP", "TARGET", "TIME_EXIT"];
+const partialTargetClosureReasons = ["STOP", "TP1", "TP2", "TP3", "TIME_EXIT", "CLOSED_OTHER"];
+
 export function validate(input: unknown): Signal {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new Error("Expected object");
@@ -17,20 +29,19 @@ export function validate(input: unknown): Signal {
     !["BUY", "SELL"].includes(v.direction as string)
   )
     throw new Error("Invalid event/direction");
-  for (const key of [
-    "entry",
-    "sl",
-    "tp1",
-    "tp2",
-    "tp3",
-    "quality",
-    "timestamp",
-  ])
+  const singleTarget = v.targetMode === "SINGLE";
+  if (v.targetMode !== undefined && !singleTarget)
+    throw new Error("Invalid target mode");
+  if (singleTarget ? partialTargets.some((key) => v[key] !== undefined) : v.tp !== undefined)
+    throw new Error("Conflicting target fields");
+  const targetKeys = singleTarget ? ["tp"] : partialTargets;
+  const priceKeys = ["sl", "entry", ...targetKeys];
+  for (const key of [...priceKeys, "quality", "timestamp"])
     if (typeof v[key] !== "number" || !Number.isFinite(v[key]))
       throw new Error(`Invalid ${key}`);
   const s = v as unknown as Signal;
   if (
-    [s.entry, s.sl, s.tp1, s.tp2, s.tp3].some((n) => n <= 0) ||
+    priceKeys.some((key) => (v[key] as number) <= 0) ||
     s.quality < 0 ||
     s.quality > 100 ||
     !Number.isSafeInteger(s.timestamp) ||
@@ -38,11 +49,9 @@ export function validate(input: unknown): Signal {
     s.timestamp > 4102444800000
   )
     throw new Error("Invalid numeric range");
-  if (
-    s.direction === "BUY"
-      ? !(s.sl < s.entry && s.entry < s.tp1 && s.tp1 < s.tp2 && s.tp2 < s.tp3)
-      : !(s.sl > s.entry && s.entry > s.tp1 && s.tp1 > s.tp2 && s.tp2 > s.tp3)
-  )
+  const direction = s.direction === "BUY" ? 1 : -1;
+  const prices = priceKeys.map((key) => v[key] as number);
+  if (prices.some((price, index) => index > 0 && direction * (price - prices[index - 1]) <= 0))
     throw new Error("Invalid price ordering");
   if (
     (s.eventType === "BUY_SIGNAL" && s.direction !== "BUY") ||
@@ -115,7 +124,10 @@ export function validate(input: unknown): Signal {
     throw new Error("Invalid status");
   // Legacy producers may omit status. When present, it must agree with an
   // entry notification: a detected/pending/cancelled plan is not an entry.
-  if (s.status !== undefined) {
+  if (singleTarget) {
+    if (s.status === undefined || !singleTargetStatuses[s.eventType]?.includes(s.status))
+      throw new Error("Single-target event/status mismatch");
+  } else if (s.status !== undefined) {
     if (
       ["BUY_SIGNAL", "SELL_SIGNAL"].includes(s.eventType) &&
       !["CONFIRMED", "ENTRY_TRIGGERED"].includes(s.status)
@@ -132,8 +144,9 @@ export function validate(input: unknown): Signal {
   if (s.alignment !== undefined && !["ALIGNED", "COUNTER_TREND", "NEUTRAL"].includes(s.alignment))
     throw new Error("Invalid alignment");
   const closure = [s.closeReason, s.closedAt, s.exitPrice, s.realizedNet, s.realizedCurrency].some(value => value !== undefined);
-  if (closure) {
-    if (s.eventType !== 'TRADE_CLOSED' || !['STOP', 'TP1', 'TP2', 'TP3', 'TIME_EXIT', 'CLOSED_OTHER'].includes(s.closeReason ?? ''))
+  if (closure || (singleTarget && s.eventType === 'TRADE_CLOSED')) {
+    const allowedReasons = singleTarget ? singleTargetClosureReasons : partialTargetClosureReasons;
+    if (s.eventType !== 'TRADE_CLOSED' || !allowedReasons.includes(s.closeReason ?? ''))
       throw new Error('Invalid closure context');
     if (!Number.isSafeInteger(s.closedAt) || s.closedAt! < s.timestamp || s.closedAt! > 4102444800000 || (s.eventTimestamp !== undefined && s.closedAt! > s.eventTimestamp))
       throw new Error('Invalid closedAt');

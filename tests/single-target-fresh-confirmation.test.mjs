@@ -25,6 +25,47 @@ plot(close)`;
   expect(result.pass).toBe(true);
 }
 
+it('uses the configured minimum body ATR only for the optional CRT confirmation', () => {
+  const source = readExperiment('strategy_single_target_crt_displacement.pine');
+  const predicate = source.match(/^breakConfirmed\([^\n]+\n {4}[^\n]+/m)?.[0];
+  const displacement = source.match(/^bodyDisplacement = .*$/m)?.[0];
+  const guard = source.match(/^ {8}if (.+)\n {12}candB\.confirmBreak/m)?.[1];
+  expect(guard).toBe('not requireCrtDisplacement or bodyDisplacement');
+  expect(displacement).toBe('bodyDisplacement = math.abs(close - open) >= atr * minDisp');
+  expect(predicate).toBeDefined();
+  for (const kind of ['indicator', 'strategy']) {
+    const build = readExperiment(`${kind}_single_target_crt_displacement.pine`);
+    expect(build).toContain("requireCrtDisplacement = input.bool(false, 'CRT: require a displaced confirmation close'");
+    expect(build).toContain(`        if ${guard}\n            candB.confirmBreak`);
+    expect(build).toContain("ticker.standard(syminfo.tickerid) == 'FOREXCOM:XAUUSD'");
+    for (const other of ['candC', 'candD', 'candF', 'candG']) {
+      expect(build).toContain(`${other}.confirmBreak(bar_index, time_close, open, close)`);
+    }
+  }
+  const result = runChartRuntimeHarness({ fixtureName: 'single-target-crt-displacement', bars: 1, barIndexStart: 0, source: `//@version=6
+indicator('CRT displacement fixture')
+${predicate}
+confirm(bool requireCrtDisplacement, int dir, float o, float c, float atr) =>
+    float minDisp = 0.7
+    ${displacement.replace('close - open', 'c - o')}
+    (${guard}) and breakConfirmed(dir, 100.0, o, c)
+if barstate.isfirst
+    if not confirm(false, 1, 96.0, 102.0, 10.0) or not confirm(false, -1, 104.0, 98.0, 10.0)
+        runtime.error('With the option off, the directional close is sufficient')
+    if confirm(true, 1, 96.0, 102.0, 10.0) or confirm(true, -1, 104.0, 98.0, 10.0)
+        runtime.error('A small candle cannot confirm CRT with the option on')
+    if not confirm(true, 1, 95.0, 102.0, 10.0) or not confirm(true, -1, 105.0, 98.0, 10.0)
+        runtime.error('The ATR threshold is inclusive in both directions')
+    if confirm(true, 1, 115.0, 105.0, 10.0) or confirm(true, -1, 85.0, 95.0, 10.0)
+        runtime.error('A large body cannot replace the directional close')
+    if not confirm(true, 1, 102.0, 109.0, 10.0)
+        runtime.error('A stronger continuation can confirm a still-valid setup')
+plot(close)` });
+  expect(result.runtimeErrors).toEqual([]);
+  expect(result.unimplementedStdCalls).toEqual([]);
+  expect(result.pass).toBe(true);
+});
+
 it('does not reuse a blocked break on a continuation candle and accepts a fresh recross', () => {
   checkConfirmation('single-target-break-recross', `if barstate.isfirst
     float trigger = 100.0

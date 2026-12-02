@@ -1,7 +1,8 @@
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
+import { createServer, request } from "node:http";
 import webhook from "../api/webhook.js";
 import { validate } from "../src/validation.js";
-const sample = {
+const signalCore = {
   eventId: "test",
   eventType: "BUY_SIGNAL",
   symbol: "XAUUSD",
@@ -10,12 +11,19 @@ const sample = {
   strategy: "A",
   entry: 100,
   sl: 99,
-  tp1: 101,
-  tp2: 102,
-  tp3: 103,
   quality: 85,
   timestamp: 1793332800000,
   h1Trend: "Bullish",
+};
+const sample = { ...signalCore, tp1: 101, tp2: 102, tp3: 103 };
+const oneTarget = {
+  ...signalCore,
+  symbol: "FOREXCOM:XAUUSD",
+  timeframe: "5",
+  targetMode: "SINGLE",
+  tp: 103,
+  status: "CONFIRMED",
+  executionModel: "INDICATOR_ESTIMATE",
 };
 const secret = "a".repeat(48);
 beforeEach(() => {
@@ -130,6 +138,60 @@ it("bounds streamed JSON before reading a parsed body", async () => {
   expect(res.status).toHaveBeenCalledWith(413);
   expect(fetcher).not.toHaveBeenCalled();
 });
+it("returns 413 over a live HTTP connection for an oversized chunked body", async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  let requestDestroyedAtResponse: boolean | undefined;
+  const server = createServer((req, res) => {
+    void webhook(Object.assign(req, { query: { secret } }), {
+      setHeader: (name, value) => res.setHeader(name, value),
+      status(code) {
+        requestDestroyedAtResponse = req.destroyed;
+        res.statusCode = code;
+        return this;
+      },
+      json(body) {
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(body));
+      },
+    });
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Expected TCP address");
+    const result = await new Promise<{ status?: number; body: string }>((resolve, reject) => {
+      const client = request({
+        hostname: "127.0.0.1",
+        port: address.port,
+        method: "POST",
+        headers: { "Content-Type": "application/json", Connection: "close" },
+      }, (response) => {
+        let body = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk: string) => { body += chunk; });
+        response.on("error", reject);
+        response.on("end", () => {
+          client.end();
+          resolve({ status: response.statusCode, body });
+        });
+      });
+      client.on("error", reject);
+      client.setTimeout(2_000, () => client.destroy(new Error("Expected oversized response")));
+      // Leave the body open until the handler rejects it. No length is declared.
+      client.write(Buffer.alloc(8193, 32));
+    });
+    expect(result.status).toBe(413);
+    expect(JSON.parse(result.body)).toEqual({ error: "Payload too large" });
+    expect(requestDestroyedAtResponse).toBe(false);
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
 it("parses valid streamed JSON without a database or parsed-body helper", async () => {
   vi.stubGlobal(
     "fetch",
@@ -152,6 +214,35 @@ it("parses valid streamed JSON without a database or parsed-body helper", async 
     res,
   );
   expect(res.status).toHaveBeenCalledWith(200);
+});
+it("uses cached JSON after the request stream is drained and still enforces the size limit", async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response('{"ok":true}'));
+  vi.stubGlobal("fetch", fetcher);
+  const stream = {
+    async *[Symbol.asyncIterator]() {},
+  };
+  expect((await call({ ...stream, body: sample })).status).toHaveBeenCalledWith(200);
+  expect((await call({ ...stream, body: { ...sample, extra: "x".repeat(8192) } })).status).toHaveBeenCalledWith(413);
+  expect((await call({ ...stream, body: undefined })).status).toHaveBeenCalledWith(400);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+it("uses nonempty raw JSON ahead of cached body and rejects malformed raw bytes", async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response('{"ok":true}'));
+  vi.stubGlobal("fetch", fetcher);
+  const response = await call({
+    body: sample,
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.from(JSON.stringify({ ...sample, eventId: "raw-event" }));
+    },
+  });
+  expect(response.json).toHaveBeenCalledWith({ ok: true, eventId: "raw-event" });
+  expect((await call({
+    body: sample,
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.from([0xff]);
+    },
+  })).status).toHaveBeenCalledWith(400);
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });
 it("rejects reversed prices, nonfinite values, wrong direction, score and timestamp", () => {
   for (const change of [
@@ -176,6 +267,61 @@ it("accepts valid short and management events", () => {
       tp3: 97,
     }).direction,
   ).toBe("SELL");
+});
+it("passes single-target signal and lifecycle messages through to Telegram", async () => {
+  const fetcher = vi.fn().mockImplementation(() => Promise.resolve(new Response('{"ok":true}')));
+  vi.stubGlobal("fetch", fetcher);
+  const closedAt = oneTarget.timestamp + 300_000;
+  const events = [
+    {},
+    { eventType: "SELL_SIGNAL", direction: "SELL", sl: 101, tp: 97 },
+    { eventType: "ENTRY_TRIGGERED", status: "ENTRY_TRIGGERED", filledEntry: 100.1 },
+    { eventType: "SIGNAL_INVALIDATED", status: "INVALIDATED" },
+    { eventType: "SIGNAL_INVALIDATED", status: "EXPIRED" },
+    ...["STOP", "TARGET", "TIME_EXIT"].map((closeReason) => ({
+      eventType: "TRADE_CLOSED", status: "CLOSED", closedAt, closeReason,
+    })),
+  ];
+  for (const [index, change] of events.entries()) {
+    const alert = { ...oneTarget, ...change, eventId: `single-${index}` };
+    const response = await call({ body: JSON.stringify(alert) });
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith({ ok: true, eventId: alert.eventId });
+    const delivered = JSON.parse(fetcher.mock.calls[index][1].body);
+    expect(delivered.chat_id).toBe("123");
+    expect(delivered.text).toContain(alert.eventType);
+    expect(delivered.text).toContain(`TP: ${alert.tp} (3.00R)`);
+    expect(delivered.text).not.toMatch(/^TP[123]:/m);
+    if (alert.status === "CONFIRMED")
+      expect(delivered.text).toContain("Plan confirmed · awaiting modeled entry");
+    if ("closeReason" in alert) expect(delivered.text).toContain(`Closed: ${alert.closeReason}`);
+  }
+  expect(fetcher).toHaveBeenCalledTimes(events.length);
+});
+it("rejects conflicting targets and inconsistent single-target events before delivery", async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  for (const bad of [
+    { ...oneTarget, tp: undefined },
+    { ...oneTarget, tp: 100 },
+    { ...oneTarget, tp: 99 },
+    { ...oneTarget, tp1: 101 },
+    { ...oneTarget, targetMode: "MULTIPLE" },
+    { ...oneTarget, status: "ENTRY_PENDING" },
+    { ...oneTarget, status: "ENTRY_TRIGGERED" },
+    { ...oneTarget, status: undefined },
+    { ...oneTarget, eventType: "TP1_HIT", status: "CLOSED" },
+    { ...oneTarget, eventType: "ENTRY_TRIGGERED", status: "CONFIRMED" },
+    { ...oneTarget, eventType: "SIGNAL_INVALIDATED", status: "CONFIRMED" },
+    { ...oneTarget, eventType: "TRADE_CLOSED", status: "CLOSED" },
+    { ...oneTarget, eventType: "TRADE_CLOSED", status: "CLOSED", closeReason: "TARGET" },
+    { ...oneTarget, eventType: "TRADE_CLOSED", status: "CLOSED", closeReason: "TP1", closedAt: sample.timestamp },
+    { ...sample, tp: 104 },
+    { ...sample, eventType: "TRADE_CLOSED", closeReason: "TARGET", closedAt: sample.timestamp },
+  ]) {
+    expect((await call({ body: JSON.stringify(bad) })).status).toHaveBeenCalledWith(400);
+  }
+  expect(fetcher).not.toHaveBeenCalled();
 });
 it("returns success only after Telegram responds", async () => {
   vi.stubGlobal(

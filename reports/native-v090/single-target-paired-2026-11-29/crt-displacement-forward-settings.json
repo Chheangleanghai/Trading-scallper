@@ -1,0 +1,59 @@
+{
+  "declaredOn": "2026-11-30",
+  "question": "Does requiring a 0.7 ATR body on the CRT confirmation close improve the FOREX.com single-target 3.0R strategy on fresh candles?",
+  "source": "pine/experiments/strategy_single_target_crt_displacement.pine",
+  "sourceSha256": "e41d72048f303a2c0539534681044abe86d658695997ebeb11626cce0683fb9a",
+  "auditSourceSha256": "37f897255177c3b341e3027e1cc2f6a80af4bb23d720744a735ee644bcfbf052",
+  "scriptVersion": "0.9.0-crt-displacement.1",
+  "runtimeAudit": {
+    "declaredOn": "2026-11-30",
+    "scriptVersion": "0.9.0-crt-runtime-audit.1",
+    "coverageParentSha256": "ddc8205d43e984cee4b7f4b296e81201e1725640ed9651e3c60d12edf2b35100",
+    "auditSourceSha256": "b6ec19102f32a2e26d1ac2edda502b267024157dc0d89e7e0e2e7f6db2615609"
+  },
+  "symbol": "FOREXCOM:XAUUSD",
+  "timeframeMinutes": 5,
+  "chartType": "Standard candles",
+  "admissionWindowUtc": {
+    "startInclusive": "2026-12-01T00:00:00Z",
+    "endExclusive": "2026-12-22T00:00:00Z"
+  },
+  "variants": {
+    "controlMinNetRewardRisk": 3.0,
+    "candidateMinNetRewardRisk": 3.0,
+    "controlCrtDisplacement": false,
+    "candidateCrtDisplacement": true
+  },
+  "commonInputs": {
+    "enabledModules": ["A", "B", "C", "D", "E", "F", "G", "H"],
+    "auditLog": true,
+    "useResearchWindow": true,
+    "entryMode": "Close",
+    "sessionFilter": true,
+    "sessionPreset": "London",
+    "requireH1Alignment": true,
+    "stopMode": "Structure",
+    "maximumHoldingMinutes": 15,
+    "spreadAllowanceTicks": 0,
+    "confirmationBodyAtr": 0.7,
+    "otherInputs": "Use source defaults for trading inputs"
+  },
+  "properties": {
+    "initialCapitalUsd": 10000,
+    "commissionPercentPerSide": 0.01,
+    "slippageTicks": 2,
+    "limitOrderVerificationTicks": 0,
+    "longMarginPercent": 100,
+    "shortMarginPercent": 100,
+    "barMagnifier": false,
+    "recalculateOnFill": false,
+    "recalculateOnTick": false,
+    "processOrdersOnClose": false
+  },
+  "conditions": [
+    "Run both switch settings on the same FOREX.com M5 candles. Capture the exact source, Inputs, Properties and complete Pine Logs after both runs have closed all orders from the window.",
+    "Report position counts, positive-net wins, net P&L, mean net per position, drawdown, fees and target exits. Keep thin samples in research.",
+    "This separate CRT comparison uses the same market period as the earlier 1.2R versus 3.0R test. Keep those two comparisons and their conclusions separate."
+  ],
+  "statusAtDeclaration": "WAITING_FOR_FIRST_BAR"
+}

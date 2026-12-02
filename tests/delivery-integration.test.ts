@@ -3,6 +3,10 @@ import { readFileSync } from "node:fs";
 import { once } from "node:events";
 import { afterAll, beforeAll, beforeEach, afterEach, expect, it, vi } from "vitest";
 import webhook from "../api/webhook.js";
+import { enqueueSignal } from "../src/delivery.js";
+import { deliverNext, LocalSqliteOutbox } from "../src/local-outbox.js";
+import { sendTelegramWithOutcome } from "../src/telegram.js";
+import { validate } from "../src/validation.js";
 
 // Actual HTTP and fetch, redirected exclusively to loopback: no Telegram traffic.
 const nativeFetch = globalThis.fetch;
@@ -21,7 +25,9 @@ beforeAll(async () => {
     if (reply === "timeout") return; // Client abort must terminate this request.
     res.setHeader("Content-Type", "application/json");
     if (reply === "rate-limit") {
-      res.writeHead(429).end('{"ok":false,"retry_after":30}');
+      res.writeHead(429).end('{"ok":false,"error_code":429,"parameters":{"retry_after":30}}');
+    } else if (reply === "gateway-error") {
+      res.writeHead(502).end("Bad gateway");
     } else if (reply === "invalid-json") res.end("not json");
     else if (reply === "rejected") res.end('{"ok":false}');
     else res.end('{"ok":true,"result":{"message_id":123}}');
@@ -105,4 +111,47 @@ it("keeps concurrent webhook event responses and Telegram messages associated co
   expect(results.every((result) => result.status === 200)).toBe(true);
   expect(received).toHaveLength(batch.length);
   for (const row of batch) expect(received.filter((message) => String(message.text).includes(`ID: ${row.eventId}\n`))).toHaveLength(1);
+});
+
+it("honors Telegram's retry delay and records its message ID on the successful attempt", async () => {
+  const outbox = new LocalSqliteOutbox(":memory:");
+  const signal = validate(rows[0]);
+  const start = signal.timestamp;
+  const send = (payload: typeof signal) => sendTelegramWithOutcome(payload, "local-test-token", "configured-chat");
+  const runAt = (now: number) => deliverNext(outbox, send, now, { clock: () => now });
+  try {
+    await enqueueSignal(outbox, "TradingView", signal, start);
+    reply = "rate-limit";
+    expect(await runAt(start)).toEqual({
+      kind: "processed", decision: { state: "retry_scheduled", retryAt: start + 30_000, delayMs: 30_000 },
+    });
+    expect(await runAt(start + 29_999)).toEqual({ kind: "idle" });
+    expect(received).toHaveLength(1);
+
+    reply = "success";
+    expect(await runAt(start + 30_000)).toEqual({ kind: "processed", decision: { state: "sent", messageId: 123 } });
+    expect(outbox.inspect("TradingView", signal.eventId)).toMatchObject({ state: "sent", attemptCount: 2 });
+    expect(received).toHaveLength(2);
+  } finally {
+    outbox.close();
+  }
+});
+
+it.each(["invalid-json", "gateway-error"])("keeps an ambiguous %s response out of automatic retries", async (mode) => {
+  const outbox = new LocalSqliteOutbox(":memory:");
+  const signal = validate(rows[0]);
+  const start = signal.timestamp;
+  const send = (payload: typeof signal) => sendTelegramWithOutcome(payload, "local-test-token", "configured-chat");
+  try {
+    await enqueueSignal(outbox, "TradingView", signal, start);
+    reply = mode;
+    expect(await deliverNext(outbox, send, start, { clock: () => start })).toMatchObject({
+      kind: "processed", decision: { state: "ambiguous" },
+    });
+    expect(await deliverNext(outbox, send, start + 60_000, { clock: () => start + 60_000 })).toEqual({ kind: "idle" });
+    expect(outbox.inspect("TradingView", signal.eventId)).toMatchObject({ state: "ambiguous", attemptCount: 1 });
+    expect(received).toHaveLength(1);
+  } finally {
+    outbox.close();
+  }
 });
