@@ -473,3 +473,249 @@ node scripts/verify-single-target-forward.mjs --checkpoint --threshold-runtime \
   "$captures/strategy-dec02-0750-1_2r-crt-off-native.csv" \
   "$captures/strategy-dec02-0750-3r-crt-off-native.csv"
 ```
+
+### December 2 verification updates
+
+The WAIT panel's setup watch now uses the same allowed-direction input as the trade filter. It skips staged sweeps and other developing setups on a disabled side. The previous Pine Editor compilation cited above predates this panel change.
+
+Both frozen forward verifiers now require a completed position's reported exit reason to agree with its Pine lifecycle event. They reject missing, duplicate, or contradictory exits. Both archived December 2 checkpoint comparisons still pass and return `IN_PROGRESS`. The frozen inputs and Strategy sources are unchanged.
+
+To capture the historical CRT research Indicator with recorded chart coverage and the CRT displacement switch, generate the audit source with `python3 scripts/generate_single_target.py --audit-crt-indicator`. Pair it with `pine/experiments/strategy_single_target_crt_displacement.pine` and run `npm run audit:single -- indicator.csv strategy.csv` on exports from identical candles and Inputs. The comparison rejects a mismatched or one-sided CRT switch. The native results are below.
+
+TradingView Basic showed upgrade prompts when starting intraday Replay and enabling Webhook URL in an alert draft. The local relay test delivered distinct entry and stop notifications for the same candle to a simulated Telegram endpoint. The live relay update and TradingView-to-Telegram test remain pending.
+
+### December 2 native compile and paired CRT backtest
+
+TradingView compiled the exact revised panel on standard FOREX.com XAUUSD five-minute candles. Pine Editor copy-back matched all 77,991 UTF-16 code units, fingerprint `4d532cfb` and SHA-256 `a1aa1cff2d978b964bf4cd3438c121aa78ebde631d01147b5694e82e3cc7fa7b`. The panel rendered **WAIT**, **Outside selected session**, and **Pine alerts off**. The live candle was outside the configured London session, so no live entry was observed during this check.
+
+Both historical research builds compiled on December 2. Pine Editor copy-back matched the Indicator fingerprint `53b483e5` and Strategy fingerprint `5a8349ef`. The test copies changed only input defaults for all eight modules, the November 6–27 UTC admission window, CRT displacement on, research logs on, and display options off. Both used 3.0 minimum net R, 0.7 minimum body ATR, Close mode, structural stop, London, and a 15-minute time exit. Both native summaries reported 6,053 five-minute candles through December 2 at 09:05 Cambodia time with identical recorded settings.
+
+The comparison matched **6 of 6 plans**, **6 of 6 fills**, and **12 of 12 lifecycle events**. The Strategy recorded six profitable time exits and **+$41.95 net** after its modeled costs, with zero take-profit fills. These are historical results for that window. The December forward comparison remains open. After the test, the saved layout and original Pine draft were verified on reload, and Autosave was restored. [Indicator CSV](single-target-paired-2026-11-29/indicator-dec02-crt-nov06-27-paired-native.csv) · [Strategy CSV](single-target-paired-2026-11-29/strategy-dec02-crt-nov06-27-paired-native.csv)
+
+### December 2 exit and cancellation comparison
+
+The comparator now checks the logged reason and observation candle for each exit or cancellation tied to an identical plan. The `--require-outcomes` option requires matching plans and fills, matching outcomes, and enough records to account for every accepted plan as closed, cancelled, open, or pending. Missing observations fail the strict check. The Indicator payload has no exit price. [Comparator](../../scripts/compare-single-target.mjs)
+
+| FOREX.com M5 historical run | Original Indicator | Execution review 2 | Execution review 3 |
+| --- | ---: | ---: | ---: |
+| Close | 37 / 37 | 37 / 37 | 37 / 37 |
+| Limit | 48 / 65 | 65 / 66 | 67 / 67 |
+| Breakout | 5 / 27 | 29 / 29 | 29 / 29 |
+
+The counts include cancellations alongside closed positions and use only identical plans with an observed outcome. The strict check still fails if a tested pair differs on a plan or fill. The separate execution review 3 passed across all three entry modes on these historical exports. The December 2 CRT Close pair above also passes the strict check. The current alert panel retains its existing execution logic. [Execution review results](#execution-review-retest) · [Indicator CSV](single-target-paired-2026-11-29/indicator-dec02-crt-nov06-27-paired-native.csv)
+
+### December 2 native Limit alert branches
+
+TradingView compiled the single-target alert panel with test input defaults for all eight modules, Limit mode, a November 2–28 UTC admission window, 1.2 minimum net R, and CRT displacement off. The test enabled Pine Logs and disabled outbound alerts. Editor copy-back matched fingerprint `7fc61d26` and SHA-256 `90a7b185a3a77db338d0f177d8a7d9d3819a148055e5acbe6d1006c4c2dcc1f0`. All 67 plans and 92 lifecycle records reproduced the archived Limit Indicator results, apart from the script version on plans.
+
+Pine Logs produced 159 payloads: 67 plan confirmations, 25 estimated fills, 42 cancellations, nine stops, one target, and 15 timed exits. The regression test reconciles each payload to its logged plan and lifecycle, then sends it through the authenticated local relay with a simulated Telegram response. The temporary chart was closed after log export and the original Pine draft and Autosave were verified. Live TradingView and Telegram delivery remain open. [Native alert export](single-target-paired-2026-11-29/indicator-dec02-limit-native-alerts.csv.gz) · [Alert checks](../../tests/single-target-alerts.test.mjs)
+
+### December 2 combined execution and alert panel
+
+The new `0.9.0-forexcom-alerts.2` research Indicator combines the FOREX.com single-target panel with execution review 3. It preserves the panel, setup checks, and optional CRT rule. It estimates market fills at whole ticks, measures holds from the filling candle's opening time, and uses the modeled candle path to decide whether a Limit fill preceded a stop or target. The script version is part of each alert's ID. The previous alert panel and the frozen December Strategy remain available. [Execution panel source](../../pine/experiments/indicator_single_target_forexcom_execution_panel.pine)
+
+TradingView compiled three test copies with research logging enabled and live alerts disabled. All three used 6,065 standard five-minute FOREX.com XAUUSD candles through December 2 at 10:05 Cambodia time. The Limit and Breakout copies used the November 2–28 UTC window, 1.2 minimum net R and CRT displacement off. The Close copy used November 6–27 UTC, 3.0 minimum net R and CRT displacement on.
+
+| Test | Pine Editor fingerprint | Plans | Estimated fills | Cancellations | Stops | Target hits | Time exits | Alert payloads |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Limit | `0cbcaa39` | 67 | 27 | 40 | 8 | 1 | 18 | 161 |
+| Breakout | `018e31c7` | 29 | 25 | 4 | 2 | 0 | 23 | 83 |
+| Close | `f256c752` | 6 | 6 | 0 | 0 | 0 | 6 | 18 |
+
+Plans matched the archived references after accounting for the version label. Lifecycle records matched exactly. The Limit run reproduced one fill-and-target and two fill-and-stop pairs on the same candle, with distinct event IDs. One expired Limit emitted a cancellation with no reported fill. All 262 payloads passed the local webhook and Telegram formatting checks with a simulated response. The saved M15 line chart and Pine draft were verified after reload and Autosave was restored. The native comparison covers the observed historical plan and lifecycle records. Live delivery and forward performance remain open. [Limit export](single-target-paired-2026-11-29/execution-panel-dec02-limit-native-alerts.csv.gz) · [Breakout export](single-target-paired-2026-11-29/execution-panel-dec02-breakout-native-alerts.csv.gz) · [Close export](single-target-paired-2026-11-29/execution-panel-dec02-close-native-alerts.csv.gz)
+
+### December 2 paired candle fingerprint and trade verification
+
+TradingView compiled both unoptimized audit drafts, then stopped their calculations at the account's Pine runtime limit. The lighter copies reuse the earlier Strategy runtime optimizations and compute a fingerprint of the chart's candle timestamps and OHLC. The lighter Strategy also reached the calculation limit on its first attempt and completed on retry. The native Pine Editor copy-back fingerprints were `aa651465` for the Indicator and `7bb94b51` for the Strategy. Both ran with overlays off, research logs on, A–H enabled, Close entries, London and H1 filters, the CRT displacement check at 0.7 ATR, structural stops, 3.0 minimum modeled net R, and a 15-minute time exit. The Strategy Properties showed $10,000 USD initial capital, 0.01% commission, two slippage ticks, no pyramiding, 1x leverage, default four ticks per bar, bar-close calculation, and one-tick order delay. [TradingView execution limits](https://www.tradingview.com/pine-script-docs/writing/limitations/#script-execution)
+
+Both scripts recorded **6,116** standard five-minute FOREX.com XAUUSD candles through **December 2 at 14:20 Cambodia time**. The fingerprint was `27202653`, with 1,116 warm-up candles and 92 observed completed H1 candles, 4,110 five-minute candles measured by open time inside the November 6–27 UTC window, and 890 after the window. The strict comparison matched **six plans, six fills, and six time exits**, including fill prices, exit reasons, and the candles on which both scripts observed them. The Strategy returned **+$41.95** net in six profitable positions and zero take-profit fills. The Indicator's 18 plan and lifecycle records and the Strategy's 24 records reproduced their respective archived observations after accounting for the script version. The recorded match covers the loaded candles and the specified historical admission window. The original M15 candlestick layout with five studies, Pine draft and Autosave were verified after reload. [Indicator capture](single-target-paired-2026-11-29/indicator-dec02-crt-candle-coverage-native.csv.gz) · [Strategy capture](single-target-paired-2026-11-29/strategy-dec02-crt-candle-coverage-native.csv.gz)
+
+Generate the source bound to each coverage record and run the strict comparison from the project directory:
+
+```sh
+captures=reports/native-v090/single-target-paired-2026-11-29
+audit_dir=$(mktemp -d)
+python3 scripts/generate_single_target.py --audit-execution-panel --parent-only > "$audit_dir/indicator.pine"
+python3 scripts/generate_single_target.py --audit-crt-runtime --parent-only > "$audit_dir/strategy.pine"
+node scripts/compare-single-target.mjs --require-outcomes \
+  --indicator-source "$audit_dir/indicator.pine" --strategy-source "$audit_dir/strategy.pine" \
+  "$captures/indicator-dec02-crt-candle-coverage-native.csv.gz" \
+  "$captures/strategy-dec02-crt-candle-coverage-native.csv.gz"
+```
+
+### December 2 OHLC execution upgrade
+
+The `0.9.0-forexcom-ohlc.1` Indicator adds estimated exit prices, flags cases where candle data leaves the sequence uncertain, and records Module D setup types on the selected plan. It uses TradingView's historical open, high, low and close assumptions when both exit levels occur on one candle. When equally distant wicks allow different outcomes, it records the conservative estimate and the uncertainty. The existing qualification rules and frozen Strategy build remain in place. [Indicator source](../../pine/experiments/indicator_single_target_forexcom_ohlc_review.pine) · [TradingView broker emulator](https://www.tradingview.com/pine-script-docs/concepts/strategies/#broker-emulator)
+
+TradingView compiled the exact default Indicator. Pine Editor copy-back matched fingerprint `945966cb` and SHA-256 `004c8186ba4e39213c7fde4a649f823adce3235c2456eb17b5274515c101917a`. The panel showed **WAIT**, the London session and the price and candle condition to watch. The default enables Module A only. The historical presets enable A–H, require H1 alignment, use London and a structural stop, and use a 15-minute time exit. Live alerts were off in all tests.
+
+| Preset | Admission window, UTC | Min net R / CRT filter | Plans | Estimated fills | Time / SL / TP exits |
+| --- | --- | --- | ---: | ---: | ---: |
+| Close | Nov 6–27 | 3.0 / 0.7 ATR | 6 | 6 | 6 / 0 / 0 |
+| Limit | Nov 2–28 | 1.2 / off | 67 | 27 | 18 / 8 / 1 |
+| Breakout | Nov 2–28 | 1.2 / off | 29 | 25 | 23 / 2 / 0 |
+
+The Close test used 6,175 loaded five-minute candles and editor fingerprint `e96477b5`. The unoptimized Limit and Breakout drafts hit the TradingView calculation limit. The lighter presets completed across 6,176 loaded candles with fingerprints `43dae035` and `1aef5cd9`. They skip price analysis outside the date window, skip display work with the panel off, and continue managing open or pending plans after the admission window. In all three runs, each plan and lifecycle event reproduced the earlier records. All six Close exit prices matched the archived Strategy. The Limit log identified one Module D breakout retest and four failed breakouts. The 262 alert messages passed the local relay with a simulated Telegram response. The saved chart, five studies, original Pine draft and Autosave were restored. [Close export](single-target-paired-2026-11-29/ohlc-review-dec02-close-native.csv) · [Limit export](single-target-paired-2026-11-29/ohlc-review-dec02-limit-native.csv) · [Breakout export](single-target-paired-2026-11-29/ohlc-review-dec02-breakout-native.csv)
+
+Generate a historical research draft with the same trading settings, using `Close`, `Limit` or `Breakout`:
+
+```sh
+python3 scripts/generate_single_target.py --ohlc-review-preset Limit > /tmp/forexcom-limit-review.pine
+```
+
+The target-reach analyzer now reports actual hold duration, the gap to the structural target, and the best modeled net reward during the completed position. For the archived 3.0R FOREX.com sample, zero of eight positions reached the structural target or the nearest price meeting the 3.0R requirement. Its largest estimated favorable net move was **1.55R**. The new `--release-check` option for the December forward verifier requires a final settled capture with an independent London candle audit. Full native Inputs and Properties still accompany the exports. [Target-reach archive](single-target-paired-2026-11-29/strategy-close-forexcom-3r-target-reach-native.csv) · [Analyzer](../../scripts/analyze-single-target-quality.mjs) · [Forward verifier](../../scripts/verify-single-target-forward.mjs)
+
+### December 2 forward checkpoint at 19:50 Cambodia time
+
+The frozen Strategy completed three TradingView runs on the same 6,182 standard FOREX.com XAUUSD M5 candles. The Pine Editor copy-back fingerprint was `3ba43644`. Strategy Properties showed $10,000 USD initial capital, 0.01% commission, two slippage ticks, no pyramiding, 1x leverage, default four ticks per bar, bar-close calculation, and one-tick order delay. The independent London check counted **166 of 166 expected candles** through the cutoff. The three runs and the London audit recorded the same timestamp/OHLC fingerprint `1692832694`.
+
+| Frozen setting | Plans | Pending at cutoff | Closed positions | Wins | Strategy net P&L |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.2R, CRT displacement off | 2 | 1 | 1 | 1 | +$3.45 |
+| 3.0R, CRT displacement off | 1 | 1 | 0 | 0 | $0.00 |
+| 3.0R, CRT displacement on | 0 | 0 | 0 | 0 | $0.00 |
+
+Both CRT-off runs recorded the same B_CRT buy plan at 19:50. The pending plan has no outcome at this cutoff. The one closed position was the December 1 demand setup and exited on time. Both automated comparisons return `IN_PROGRESS`; the frozen admission window ends December 22 at 07:00 Cambodia time. [1.2R CRT off](single-target-paired-2026-11-29/strategy-dec02-1950-1_2r-crt-off-native.csv) · [3.0R CRT off](single-target-paired-2026-11-29/strategy-dec02-1950-3r-crt-off-native.csv) · [3.0R CRT on](single-target-paired-2026-11-29/strategy-dec02-1950-3r-crt-on-native.csv) · [London audit](single-target-paired-2026-11-29/indicator-dec02-1950-london-coverage-native.csv)
+
+### December 3 forward checkpoint at 20:50 Cambodia time
+
+The three frozen Strategy runs used the same **5,090 standard FOREX.com XAUUSD M5 candles**, including 4,372 chart candles and 364 observed H1 candles before the window. The independent audit counted **286 of 286 expected London candles**, with no off-grid candles. All four exports recorded the same timestamp/OHLC fingerprint `626988135`. The editor copy matched the pinned `3ba43644` Strategy. Strategy Properties showed $10,000 initial capital, 0.01% commission, two slippage ticks, 1x leverage, no pyramiding, default four ticks per bar, bar-close calculation, requested limit prices and one-tick order delay.
+
+| Frozen setting | Completed positions | Wins | Stop / time / TP exits | Net P&L | Max drawdown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.2R, CRT displacement off | 3 | 2 | 1 / 2 / 0 | −$0.41 | $27.58 |
+| 3.0R, CRT displacement off | 1 | 0 | 1 / 0 / 0 | −$19.27 | $19.27 |
+| 3.0R, CRT displacement on | 0 | 0 | 0 / 0 / 0 | $0.00 | $0.00 |
+
+The December 2 CRT buy filled at **3,641.12** and stopped at **3,633.82** in both CRT-off runs. The exit at 20:00 Cambodia time cost **$19.27** after commission. The CRT-on run skipped this setup. The later CRT buy admitted at 1.2R had a planned net R of 2.16 and closed on time for **+$15.40**. Another time exit contributed **+$3.45**. Both comparisons return `IN_PROGRESS` with zero open or pending positions at the December 3 cutoff. The 3.0R CRT-on sample has no win rate. The endpoint remains December 22 at 07:00 Cambodia time. [1.2R CRT off](single-target-paired-2026-11-29/strategy-dec03-2050-1_2r-crt-off-native.csv) · [3.0R CRT off](single-target-paired-2026-11-29/strategy-dec03-2050-3r-crt-off-native.csv) · [3.0R CRT on](single-target-paired-2026-11-29/strategy-dec03-2050-3r-crt-on-native.csv) · [London audit](single-target-paired-2026-11-29/indicator-dec03-2050-london-coverage-native.csv)
+
+```sh
+captures=reports/native-v090/single-target-paired-2026-11-29
+node scripts/verify-single-target-forward.mjs --checkpoint --threshold-runtime \
+  --london-session-audit "$captures/indicator-dec03-2050-london-coverage-native.csv" \
+  "$captures/strategy-dec03-2050-1_2r-crt-off-native.csv" \
+  "$captures/strategy-dec03-2050-3r-crt-off-native.csv"
+node scripts/verify-single-target-forward.mjs --checkpoint --crt-runtime \
+  --london-session-audit "$captures/indicator-dec03-2050-london-coverage-native.csv" \
+  "$captures/strategy-dec03-2050-3r-crt-off-native.csv" \
+  "$captures/strategy-dec03-2050-3r-crt-on-native.csv"
+```
+
+### December 3 realtime and reload check
+
+TradingView compiled the OHLC Indicator with an observation-only probe. The Pine Editor copy matched fingerprint `984585fa` and SHA-256 `3361ca55d2077b5a7869cab42a6e3780a7beb82b9e9368620480465d95219512`. It used the Indicator defaults, including Module A, 3.0 minimum net R, and alerts off. The 20:45 and 20:50 Cambodia-time closes were confirmed in realtime. The second candle was observed from its opening update. Both were found as historical candles after reloading the page and reapplying the exact source. The first loaded candle and all recorded inputs matched.
+
+The comparator returned `FEED_OR_HISTORY_CHANGED`. Both candles had identical OHLC prices, trend/context and decision state. Volume was zero live and unavailable after reload on both candles. The native live export contained two equivalent confirmed updates per candle, which the comparator retains in the raw evidence and counts once per candle after comparing their data and decision state. Neither candle qualified for a trade, so first appearance and persistence of a qualified live signal remain unverified. The saved 15-minute candlestick chart, five studies, original Pine draft and Autosave were verified after restoration. [Live export](single-target-paired-2026-11-29/ohlc-review-dec03-2050-live-native.csv) · [Reload export](single-target-paired-2026-11-29/ohlc-review-dec03-2050-reload-native.csv) · [TradingView on historical feed revisions](https://www.tradingview.com/pine-script-docs/concepts/repainting/#revision-of-historical-data)
+
+```sh
+captures=reports/native-v090/single-target-paired-2026-11-29
+node scripts/compare-single-target-live.mjs \
+  "$captures/ohlc-review-dec03-2050-live-native.csv" \
+  "$captures/ohlc-review-dec03-2050-reload-native.csv"
+```
+
+### December 4 forward checkpoint at 13:05 Cambodia time
+
+Three runs of the frozen FOREX.com XAUUSD M5 Strategy and an independent London audit recorded the same **5,273 candles** and timestamp/OHLC fingerprint `938733388`. The history included 4,372 five-minute warm-up candles, 364 observed H1 candles before the window, and 901 five-minute candles inside the admission window. The London audit found all **324 expected candles** through the cutoff. The Strategy editor copy matched `3ba43644` and used the same Properties as the December 3 checkpoint. There were zero new completed positions and zero open positions or pending entries at the cutoff.
+
+| Frozen setting | Completed positions | Wins | Stop / time / TP exits | Net P&L |
+| --- | ---: | ---: | ---: | ---: |
+| 1.2R, CRT displacement off | 3 | 2 | 1 / 2 / 0 | −$0.41 |
+| 3.0R, CRT displacement off | 1 | 0 | 1 / 0 / 0 | −$19.27 |
+| 3.0R, CRT displacement on | 0 | 0 | 0 / 0 / 0 | $0.00 |
+
+At 1.2R, the two profitable timed exits contributed $18.86 net and the CRT stop cost $19.27. The three positions earned $4.85 before commission, including the modeled slippage, and paid $5.26 commission. The stopped position was already losing on price movement. An extra modeled $0.20/oz of round-trip spread on the same fills would put the 1.2R run at −$1.85. Both automated forward comparisons report `IN_PROGRESS`. The fixed admission window ends December 22 at 07:00 Cambodia time. [1.2R CRT off](single-target-paired-2026-11-29/strategy-dec04-1305-1_2r-crt-off-native.csv) · [3.0R CRT off](single-target-paired-2026-11-29/strategy-dec04-1305-3r-crt-off-native.csv) · [3.0R CRT on](single-target-paired-2026-11-29/strategy-dec04-1305-3r-crt-on-native.csv) · [London audit](single-target-paired-2026-11-29/indicator-dec04-1305-london-coverage-native.csv)
+
+### December 4 matched closer take-profit test
+
+The research Strategy's optional **Use closer TP at minimum modeled net R** setting selects the first tick that meets the reward-to-risk floor after modeled costs, within the originally qualified structural target. Structural qualification, module selection, planned entries and stops are evaluated by the existing engine. TradingView compiled the exact optimized Strategy, editor fingerprint `b4d3bf92`. All four native runs used **5,275** standard FOREX.com XAUUSD M5 candles through December 4 at 13:15 Cambodia time, timestamp/OHLC fingerprint `1628449081`. The controls enabled A–H, London and H1 alignment with CRT displacement off, a 1.2R floor, a 15-minute time limit, 0.01% commission and two slippage ticks. Both historical windows used zero extra modeled spread.
+
+| Admission window, UTC | Target | Wins / positions | Stop / time / TP exits | Net P&L |
+| --- | --- | ---: | ---: | ---: |
+| Nov 16–23 | Structural | 2 / 4 | 2 / 2 / 0 | −$11.27 |
+| Nov 16–23 | Closer | 2 / 4 | 2 / 2 / 0 | −$11.27 |
+| Nov 23–30 | Structural | 6 / 11 | 2 / 9 / 0 | −$28.17 |
+| Nov 23–30 | Closer | 6 / 11 | 2 / 8 / 1 | −$18.87 |
+
+All 15 entries and stops matched. The closer target moved the planned TP by $0.25 to $202.95 per ounce. One November 26 Turtle Soup buy moved from a time exit at 3,569.21 (+$5.34) to a target exit at 3,572.93 (+$14.64). Both versions won **8 of 15 positions (53.3%)**. The combined net loss fell from **$39.44 to $30.14**. In the structural runs, four stops cost $74.42 and eleven time exits contributed $34.98. Six of the seven net losing positions were CRT. Every losing position was already losing before commission. The closer target remains off by default and separate from production. The original Pine draft was verified after reload, Autosave was restored, and the temporary test tab was closed. [Research Strategy](../../pine/experiments/strategy_single_target_closer_target.pine) · [Nov 16–23 structural](single-target-closer-target-2026-12-04/nov16-23-off-native.csv) · [Nov 16–23 closer](single-target-closer-target-2026-12-04/nov16-23-on-native.csv) · [Nov 23–30 structural](single-target-closer-target-2026-12-04/nov23-30-off-native.csv) · [Nov 23–30 closer](single-target-closer-target-2026-12-04/nov23-30-on-native.csv)
+
+The paired verifier checks the source hash, settings, candle fingerprint, plan and actual position records. It also recomputes the net reward-to-risk and nearest qualifying target from the calibrated tick size and recorded costs. Run it from the project directory:
+
+```sh
+captures=reports/native-v090/single-target-closer-target-2026-12-04
+calibration=reports/native-v090/single-target-paired-2026-11-29/strategy-close-forexcom-3r-target-reach-native.csv
+audit_dir=$(mktemp -d)
+python3 scripts/generate_single_target.py --audit-closer-target-runtime --parent-only > "$audit_dir/strategy.pine"
+for window in nov16-23 nov23-30; do
+  node scripts/analyze-single-target-quality.mjs --compare-closer-target \
+    --source "$audit_dir/strategy.pine" --calibration "$calibration" \
+    "$captures/$window-off-native.csv" "$captures/$window-on-native.csv"
+done
+```
+
+### December 4 CRT module and confirmation test
+
+CRT accounted for six of the seven losses across the two previous 1.2R November controls. It earned $11.79 in the first week and lost $41.18 in the second. This study separately toggled **B: CRT** and the existing **CRT: require a displaced confirmation close** input with its 0.7 ATR body requirement. Each run used the original structural TP, a 1.2R modeled floor, London trading, H1 alignment, a 15-minute time limit, 0.01% commission and two slippage ticks. All other setup modules stayed enabled. All nine captures used the same 5,382 standard FOREX.com XAUUSD M5 candles through **December 4 at 22:10 Cambodia time**, with digest `1134343111` and exact Pine Editor fingerprint `b4d3bf92`. All accepted entries had settled by the cutoff and no fills violated the recorded risk checks.
+
+| Admission window | CRT on | CRT disabled | CRT with stronger confirmation |
+| --- | ---: | ---: | ---: |
+| Nov 16–23 UTC | 2 / 4, −$11.27 | 0 / 1, −$23.06 | 0 / 2, −$29.22 |
+| Nov 23–30 UTC | 6 / 11, −$28.17 | 2 / 4, −$12.43 | 4 / 5, +$5.28 |
+| Dec 1–22 UTC, elapsed checkpoint | 2 / 3, −$0.41 | 1 / 1, +$3.45 | 2 / 2, +$20.10 |
+
+Values show wins / closed positions and emulator net P&L after costs. In the early week, stronger confirmation removed two profitable CRT trades and admitted a different CRT short that lost $6.15 on a timed exit. In the later week, four time exits earned $29.24 after commission and one Turtle Soup stop cost $23.97. Disabling CRT admitted a demand trade in that week that was absent from the control. These are whole-strategy comparisons because CRT changes which setups arrive while the trade slot is free.
+
+In the December checkpoint, stronger confirmation avoided the December 2 CRT stop (−$19.27) and moved the December 3 CRT buy from 16:15 to 16:25 Cambodia time. The later entry closed on time for $16.65, contributing to two winning timed exits. The stronger confirmation won **6 of 9** positions across all three samples and lost **$3.84** combined. Applying an extra $0.20/oz of round-trip spread to the same fills gives **−$8.20**. Results from the two historical weeks and the elapsed December checkpoint remain separate periods. The filter stays available for research. The pinned December protocol still ends December 22 at 07:00 Cambodia time.
+
+Native exports for [Nov 16–23](single-target-crt-module-2026-12-04/nov16-23-on-native.csv), [Nov 23–30](single-target-crt-module-2026-12-04/nov23-30-on-native.csv) and the [December filtered run](single-target-crt-module-2026-12-04/dec01-22-checkpoint-filtered-native.csv) are archived with all three settings. The verifier checks the exact source, matched candle coverage, controlled settings, and entry and exit reconciliation. Run it from the project directory:
+
+```sh
+captures=reports/native-v090/single-target-crt-module-2026-12-04
+audit_dir=$(mktemp -d)
+python3 scripts/generate_single_target.py --audit-closer-target-runtime --parent-only > "$audit_dir/strategy.pine"
+for window in nov16-23 nov23-30; do
+  node scripts/analyze-single-target-quality.mjs --compare-crt-module --source "$audit_dir/strategy.pine" \
+    "$captures/$window-on-native.csv" "$captures/$window-off-native.csv" "$captures/$window-filtered-native.csv"
+done
+window=dec01-22-checkpoint
+node scripts/analyze-single-target-quality.mjs --compare-crt-module --checkpoint --source "$audit_dir/strategy.pine" \
+  "$captures/$window-on-native.csv" "$captures/$window-off-native.csv" "$captures/$window-filtered-native.csv"
+```
+
+### December 6 first-week forward verification
+
+The weekend capture included every **432 expected London five-minute candle** for December 1–4. The three frozen Strategy runs and independent London Indicator used the same 5,464 standard FOREX.com XAUUSD M5 candles, from a warm-up of 4,372 M5 and 364 H1 candles through the last observed close at **December 5, 05:00 Cambodia time**. The independent audit reported 108 candles each day, zero off-grid candles, and the same timestamp/OHLC fingerprint `1676296023`. Both frozen protocol checks returned `IN_PROGRESS`.
+
+| Frozen setting | Wins / completed positions | Take-profit exits | Net P&L |
+| --- | ---: | ---: | ---: |
+| 1.2R, CRT confirmation filter off | 2 / 3 | 0 | −$0.41 |
+| 3.0R, CRT confirmation filter off | 0 / 1 | 0 | −$19.27 |
+| 3.0R, CRT confirmation filter on | 0 / 0 | 0 | $0.00 |
+
+The entire Friday London session produced zero new accepted entries in these runs. All three strategies were flat with no pending entries. The frozen admission window ends December 22 at 07:00 Cambodia time. [1.2R control](single-target-week-one-2026-12-06/frozen-1_2r-crt-off-native.csv) · [3.0R control](single-target-week-one-2026-12-06/frozen-3r-crt-off-native.csv) · [3.0R filtered](single-target-week-one-2026-12-06/frozen-3r-crt-on-native.csv) · [Independent London audit](single-target-week-one-2026-12-06/london-coverage-native.csv)
+
+### December 6 stronger CRT spread check
+
+On the same loaded candles, the exact `b4d3bf92` research Strategy repeated the stronger CRT confirmation test with the structural TP and a 1.2R floor. A–H, London and H1 were enabled. The test changed the round-trip spread allowance from 0 to 20 ticks ($0.20/oz). This allowance affects plan qualification and sizing. The emulator applies the configured commission and slippage, so the comparison subtracts the separate spread charge once from the realized fills. Each pair matched in source, market data, date window and all other checked settings. All eight retained positions had matching entries and terminal events, with no risk exceptions.
+
+| Admission window | No extra spread | $0.20/oz modeled spread |
+| --- | ---: | ---: |
+| Nov 16–23 | 0 / 2, −$29.22 | 0 / 2, −$30.18 |
+| Nov 23–30 | 4 / 5, +$5.28 | 4 / 5, +$2.84 |
+| Dec 1–4 checkpoint | 2 / 2, +$20.10 | 1 / 1, +$16.17 |
+
+The allowance rejected the profitable December 1 demand buy because its modeled net R dropped from 1.247R to 1.192R. The December 3 CRT buy remained eligible and closed on time. The spread-adjusted runs won **5 of 8** and lost **$11.17** combined, with zero take-profit exits. The $0.20/oz is a modeled scenario. These figures leave the stronger confirmation option in research. [Early November $0.20 run](single-target-week-one-2026-12-06/nov16-23-spread-20-native.csv) · [Later November $0.20 run](single-target-week-one-2026-12-06/nov23-30-spread-20-native.csv) · [December $0.20 run](single-target-week-one-2026-12-06/dec01-22-checkpoint-spread-20-native.csv)
+
+```sh
+captures=reports/native-v090/single-target-week-one-2026-12-06
+for window in nov16-23 nov23-30 dec01-22-checkpoint; do
+  node scripts/analyze-single-target-quality.mjs --native-spread "$captures/$window-spread-20-native.csv"
+  node scripts/analyze-single-target-quality.mjs --spread-stress "$captures/$window-spread-0-native.csv"
+done
+```
+
+### December 6 setup watch repair
+
+The new Setup Watch Review Indicator gives priority to setups that can still confirm on the next candle. An expired setup or a demand/supply zone with no retests left will show its blocker when no eligible setup is available. The tests cover an expiring A setup masking a valid CRT setup, an exhausted zone masking a trend pullback, the exact expiry boundary, direction restrictions and the blocked fallback. The trading engine matches the previous OHLC review source.
+
+The exact Indicator compiled and rendered on a native FOREX.com XAUUSD five-minute chart. Pine Editor readback matched `b4053574` and source SHA-256 `ca76d8a76fd44a441b7614715b45fc4fb86e9e74ea94687dc592fa527cc04dbd`. At the weekend cutoff the chart showed **WAIT**, the London session closed and Pine alerts off. The ranking cases were exercised in the local tests. TradingView confirmed compilation and rendering. The saved chart, editor draft and Autosave were restored. [Setup Watch Review source](../../pine/experiments/indicator_single_target_forexcom_watch_review.pine) · [Setup watch tests](../../tests/single-target-watch-review.test.mjs)

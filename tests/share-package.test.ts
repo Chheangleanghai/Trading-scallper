@@ -1,7 +1,8 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { gzipSync } from "node:zlib";
 import { afterEach, expect, it } from "vitest";
 
 const roots: string[] = [];
@@ -102,5 +103,76 @@ it("accepts standard JPEG Huffman bytes while scanning metadata, appended text a
     expect(rejected.stderr).toContain("credential-like value");
     expect(rejected.stderr).not.toContain(credential.toString());
     expect(readFileSync(output)).toEqual(previousArchive);
+  }
+});
+
+it("preserves the native TradingView test captures and excludes unlisted gzip files", () => {
+  const temp = mkdtempSync(join(tmpdir(), "xauusd-share-native-captures-"));
+  roots.push(temp);
+  const project = join(temp, "project"), output = join(temp, "share.zip");
+  const captureDirectory = "reports/native-v090/single-target-paired-2026-11-29";
+  mkdirSync(join(project, captureDirectory), { recursive: true });
+  writeFileSync(join(project, ".env.example"), "TELEGRAM_BOT_TOKEN=\n");
+  const names = [
+    "execution-panel-dec02-breakout-native-alerts.csv.gz",
+    "execution-panel-dec02-close-native-alerts.csv.gz",
+    "execution-panel-dec02-limit-native-alerts.csv.gz",
+    "indicator-dec02-crt-candle-coverage-native.csv.gz",
+    "indicator-dec02-limit-native-alerts.csv.gz",
+    "strategy-dec02-crt-candle-coverage-native.csv.gz",
+  ];
+  const paths = names.map((name) => `${captureDirectory}/${name}`);
+  paths.push("reports/native-v090/ah-holding-comparison-2026-11-21/ksnr-strategy-15-native.csv.gz");
+  const captures = paths.map((path) => readFileSync(resolve(path)));
+  paths.forEach((path, index) => {
+    const destination = join(project, path);
+    mkdirSync(dirname(destination), { recursive: true });
+    writeFileSync(destination, captures[index]);
+  });
+  writeFileSync(join(project, names[0]), captures[0]);
+  writeFileSync(join(project, captureDirectory, "unlisted.csv.gz"), captures[0]);
+  const created = spawnSync("python3", [resolve("scripts/package_share.py"), "--root", project,
+    "--output", output], { encoding: "utf8" });
+  expect(created.status, created.stderr).toBe(0);
+  const inspected = spawnSync("python3", ["-c", [
+    "import json,sys,zipfile",
+    "z=zipfile.ZipFile(sys.argv[1])",
+    "print(json.dumps({name:z.read(name).hex() for name in z.namelist() if name.endswith('.gz')}))",
+  ].join(";"), output], { encoding: "utf8" });
+  expect(inspected.status, inspected.stderr).toBe(0);
+  expect(JSON.parse(inspected.stdout)).toEqual(Object.fromEntries(paths.map((path, index) =>
+    [path, captures[index].toString("hex")])));
+});
+
+it("rejects malformed, oversized, or contaminated allowlisted captures before publication", () => {
+  const temp = mkdtempSync(join(tmpdir(), "xauusd-share-unsafe-native-capture-"));
+  roots.push(temp);
+  const project = join(temp, "project"), output = join(temp, "share.zip");
+  const captureDirectory = "reports/native-v090/single-target-paired-2026-11-29";
+  mkdirSync(join(project, captureDirectory), { recursive: true });
+  writeFileSync(join(project, ".env.example"), "TELEGRAM_BOT_TOKEN=\n");
+  const file = join(project, captureDirectory, "indicator-dec02-crt-candle-coverage-native.csv.gz");
+  const csv = "Date,Message\n2026-11-06T18:15:00.000+07:00,test\n";
+  const valid = gzipSync(csv);
+  const credential = "1234567890" + ":" + "A".repeat(40);
+  const withOptionalField = Buffer.from(valid);
+  withOptionalField[3] = 0x10;
+  const cases: [Buffer, string][] = [
+    [gzipSync(csv.replace("test", credential)), "credential-like value"],
+    [Buffer.alloc(256 * 1024 + 1), "compressed size limit"],
+    [gzipSync(Buffer.alloc(2 * 1024 * 1024 + 1)), "decompressed size limit"],
+    [gzipSync("Date,Message\nwrong,column,count\n"), "Date,Message CSV"],
+    [withOptionalField, "without optional fields"],
+    [Buffer.concat([valid, gzipSync(csv)]), "one complete gzip member"],
+    [valid.subarray(0, -3), "one complete gzip member"],
+  ];
+  for (const [contents, reason] of cases) {
+    writeFileSync(file, contents);
+    const result = spawnSync("python3", [resolve("scripts/package_share.py"), "--root", project,
+      "--output", output], { encoding: "utf8" });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(reason);
+    expect(result.stderr).not.toContain(credential);
+    expect(existsSync(output)).toBe(false);
   }
 });

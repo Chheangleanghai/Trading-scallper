@@ -231,16 +231,16 @@ crtTF = input.timeframe""")
     source = replace_once(source, '        candB.confirmBreak(bar_index, time_close, open, close)',
                           '        if not requireCrtDisplacement or bodyDisplacement\n'
                           '            candB.confirmBreak(bar_index, time_close, open, close)')
-    if "bool useBroker = true" in source:
-        summary = "    event += ',\"entryMode\":\"' + jsonEscape(entryMode) + '\",\"entryExpiryBars\":'"
-        source = replace_once(source, summary,
-                              "    event += ',\"crtDisplacement\":' + (requireCrtDisplacement ? 'true' : 'false')\n" + summary)
-    return source
+    return log_crt_setting(source) if "bool useBroker = true" in source else source
 
 
-def crt_runtime_audit(source: str) -> str:
-    source = replace_once(source, '· FOREX.com CRT Displacement Research"', '· FOREX.com CRT Runtime Audit"')
-    source = replace_once(source, '0.9.0-crt-displacement.1', '0.9.0-crt-runtime-audit.1')
+def log_crt_setting(source: str) -> str:
+    summary = "    event += ',\"entryMode\":\"' + jsonEscape(entryMode) + '\",\"entryExpiryBars\":'"
+    return replace_once(source, summary,
+                        "    event += ',\"crtDisplacement\":' + (requireCrtDisplacement ? 'true' : 'false')\n" + summary)
+
+
+def optimize_coverage_parent(source: str, *, capture_h1: bool = True) -> str:
     source = replace_once(source, 'var float srHigh = na',
                           'var array<Candidate> supplyDemandCandidates = array.from(candDemand, candSupply)\nvar float srHigh = na')
     source = replace_once(source, 'for c in array.from(candDemand, candSupply)', 'for c in supplyDemandCandidates')
@@ -262,10 +262,61 @@ def crt_runtime_audit(source: str) -> str:
                 int direction''')
     source = replace_once(source, 'candidateRejection(researchBarAllowed(useResearchWindow, researchStart, researchEnd, time, time_close),',
                           'candidateRejection(windowOK,')
-    source = replace_once(source, "[hClose, hEMA] = request.security(syminfo.tickerid, '60', [close[1], ta.ema(close, 50)[1]], lookahead=barmerge.lookahead_on)",
-                          "[hClose, hEMA, forwardConfirmedH1Close] = request.security(syminfo.tickerid, '60', [close[1], ta.ema(close, 50)[1], time_close[1]], lookahead=barmerge.lookahead_on)")
+    if capture_h1:
+        source = replace_once(source, "[hClose, hEMA] = request.security(syminfo.tickerid, '60', [close[1], ta.ema(close, 50)[1]], lookahead=barmerge.lookahead_on)",
+                              "[hClose, hEMA, forwardConfirmedH1Close] = request.security(syminfo.tickerid, '60', [close[1], ta.ema(close, 50)[1], time_close[1]], lookahead=barmerge.lookahead_on)")
+    return source
+
+
+def crt_runtime_parent(source: str) -> str:
+    source = replace_once(source, '· FOREX.com CRT Displacement Research"', '· FOREX.com CRT Runtime Audit"')
+    source = replace_once(source, '0.9.0-crt-displacement.1', '0.9.0-crt-runtime-audit.1')
+    return optimize_coverage_parent(source)
+
+
+def optimized_coverage_audit(source: str) -> str:
     return replace_once(forward_coverage_audit(source, log_body_atr=True),
                         "int forwardConfirmedH1Close = request.security(syminfo.tickerid, '60', time_close[1], lookahead=barmerge.lookahead_on)\n", '')
+
+
+def m15_alignment_research(source: str, original_title: str, original_version: str) -> str:
+    """Reuse the previous completed M15 structure as an optional entry check."""
+    source = replace_once(source, f'· {original_title}"', '· FOREX.com Single-Target M15 Research"')
+    source = replace_once(source, original_version, '0.9.0-single-target-m15.1')
+    source = replace_once(source, 'crtTF = input.timeframe', """requireM15Structure = input.bool(false, 'Require M15 confirmed structure alignment', group='Research', tooltip='Use the previous completed 15-minute candle. Neutral or opposite structure blocks a new plan.')
+crtTF = input.timeframe""")
+    source = replace_once(source, "                bool safe = blocked == ''", """                if blocked == '' and requireM15Structure and nz(mTrend, 0) != direction
+                    blocked := 'Confirmed M15 structure does not align'
+                bool safe = blocked == ''""")
+    source = replace_once(source, " + str.tostring(dir) + ',\"entryMode\":\"'",
+                          " + str.tostring(dir) + ',\"confirmedM15Structure\":' + str.tostring(nz(mTrend, 0)) + ',\"entryMode\":\"'")
+    setting = "    event += ',\"crtDisplacement\":'"
+    return replace_once(source, setting,
+                        "    event += ',\"requireM15Structure\":' + (requireM15Structure ? 'true' : 'false')\n" + setting)
+
+
+def closer_target_research(source: str) -> str:
+    """Test a nearer limit after selection while preserving structural qualification."""
+    source = replace_once(source, '· FOREX.com CRT Runtime Audit"', '· FOREX.com Closer Target Research"')
+    source = replace_once(source, '0.9.0-crt-runtime-audit.1', '0.9.0-closer-target.1')
+    source = replace_once(source, 'spreadTicks = input.float', """useCloserTarget = input.bool(false, 'Use closer TP at minimum modeled net R', group='Risk', tooltip='Keep the same structure and risk checks, then choose the nearest whole tick that meets the minimum net reward/risk.')
+spreadTicks = input.float""")
+    source = replace_once(source, 'singleTargetFillBlock(int direction,', include('closer_target') + '\nsingleTargetFillBlock(int direction,')
+    source = replace_once(source, 'var float signalRiskEntry = na', 'var float signalRiskEntry = na\nvar float signalStructuralTarget = na\nvar float signalStructuralNetR = na')
+    source = replace_once(source, 'if barstate.isconfirmed and marketAllowed\n    validationReason :=', """// Keep warm-up and settlement intact. The separate coverage counter still reads every bar.
+bool studyEngineNeeded = not useResearchWindow or time < researchEnd or active or pending or brokerBusy or strategy.closedtrades > nz(strategy.closedtrades[1])
+if barstate.isconfirmed and marketAllowed and studyEngineNeeded
+    validationReason :=""")
+    source = replace_once(source, '            target := bestTarget\n            signalRewardRisk := bestRewardRisk', """            signalStructuralTarget := bestTarget
+            signalStructuralNetR := bestRewardRisk
+            target := useCloserTarget ? closestNetTarget(dir, bestRiskEntry, stop, bestTarget, minRR, syminfo.mintick, MODEL_SLIPPAGE, MODEL_COMMISSION, spreadTicks) : bestTarget
+            signalRewardRisk := target == bestTarget ? bestRewardRisk : netTargetRewardRisk(dir, bestRiskEntry, stop, target, syminfo.mintick, MODEL_SLIPPAGE, MODEL_COMMISSION, spreadTicks)""")
+    source = replace_once(source, '            targetSource := bestTargetSource', """            targetSource := target == bestTarget ? bestTargetSource : 'Minimum net R within confirmed structure'""")
+    source = replace_once(source, """ + str.tostring(target, format.mintick) + ',"targetSource":"'""",
+                          """ + str.tostring(target, format.mintick) + ',"structuralTarget":' + str.tostring(signalStructuralTarget, format.mintick) + ',"structuralNetR":' + str.tostring(signalStructuralNetR) + ',"targetSource":"'""")
+    setting = "    event += ',\"crtDisplacement\":'"
+    return replace_once(source, setting,
+                        "    event += ',\"useCloserTarget\":' + (useCloserTarget ? 'true' : 'false')\n" + setting)
 
 
 def single_target_alerts(source: str) -> str:
@@ -310,7 +361,6 @@ def single_target_panel(source: str) -> str:
 
 
 def review_estimates(source: str) -> str:
-    source = replace_once(source, '· Single Target",', '· Single Target Execution Review",')
     source = replace_once(source, '// Time inputs', include('estimation') + '\n// Time inputs')
     source = replace_once(source, '    if pending and bar_index > signalBar', '''    bool estimatedFillAtOpen = false
     bool estimatedLimitStop = false
@@ -335,8 +385,90 @@ def review_estimates(source: str) -> str:
                 outcome := 'STOP_LOSS_HIT'
             else if entryMode == 'Limit' and limitTargetAfterFill(dir, open, high, low, close, target, syminfo.mintick)
                 outcome := 'TARGET_HIT'""")
-    source = replace_once(source, '        if active and not timeExitQueued\n', '        if canAssessExitTouches and active and not timeExitQueued\n')
-    return indicator_audit(source, execution_review=True)
+    return replace_once(source, '        if active and not timeExitQueued\n',
+                        '        if canAssessExitTouches and active and not timeExitQueued\n')
+
+
+def panel_execution_review(source: str) -> str:
+    source = replace_once(source, '· FOREX.com Single Target Panel"', '· FOREX.com Single Target Execution Panel"')
+    source = replace_once(source, '0.9.0-forexcom-alerts.1', '0.9.0-forexcom-alerts.2')
+    return log_crt_setting(indicator_audit(review_estimates(source), execution_review=True))
+
+
+def ohlc_execution_review(source: str) -> str:
+    source = replace_once(source, '· FOREX.com Single Target Execution Panel"', '· FOREX.com OHLC Execution Review"')
+    source = replace_once(source, '0.9.0-forexcom-alerts.2', '0.9.0-forexcom-ohlc.1')
+    source = replace_once(source, '// Time inputs', include('ohlc_estimation') + '\n// Time inputs')
+    source = replace_once(source, "var string lastPlanOutcome = ''\n", """var string lastPlanOutcome = ''
+var string singleExecutionNote = ''
+var float singleRejectedFill = na
+var float singleExitEstimate = na
+var string singleSetupMode = ''
+""")
+    source = replace_once(source, 'logTransition(string kind) =>', """logExecutionObservation(string kind) =>
+    if auditLog
+        string observation = '{"kind":' + '"' + kind + '","planTimestamp":' + str.tostring(signalTime) + ',"observedAt":' + str.tostring(time_close) + ',"module":"' + selectedStrategy + '"'
+        observation += ',"rejectedFill":' + (na(singleRejectedFill) ? 'null' : str.tostring(singleRejectedFill, format.mintick))
+        observation += ',"estimatedExit":' + (na(singleExitEstimate) ? 'null' : str.tostring(singleExitEstimate, format.mintick))
+        observation += ',"note":"' + jsonEscape(singleExecutionNote) + '"}'
+        log.info('SINGLE_TARGET_EXECUTION ' + observation)
+    0
+
+logTransition(string kind) =>""")
+    source = replace_block(source, '    bool estimatedFillAtOpen = false', '    if stage > 0 and', include('ohlc_execution'))
+    anchor = '            selectedStrategy := best.id\n'
+    source = replace_once(source, anchor, anchor + """            singleSetupMode := best.id == candD.id ? best.mode : ''
+            singleExecutionNote := ''
+            singleRejectedFill := na
+            singleExitEstimate := na
+""")
+    source = replace_once(source, " + selectedStrategy + '\",\"planTimestamp\":'", " + selectedStrategy + '\",\"setupMode\":\"' + jsonEscape(singleSetupMode) + '\",\"planTimestamp\":'")
+    panel = include('panel')
+    panel = replace_once(panel, 'table.new(singlePanelPosition, 2, 11,', 'table.new(singlePanelPosition, 2, 12,')
+    panel = replace_once(panel, 'table.clear(singlePlanPanel, 0, 0, 1, 10)', 'table.clear(singlePlanPanel, 0, 0, 1, 11)')
+    panel = replace_once(panel, 'singlePanelWrap(strategyName(selectedStrategy))', "singlePanelWrap(strategyName(selectedStrategy) + (singleSetupMode == '' ? '' : ' · ' + singleSetupMode))")
+    panel = replace_once(panel, "'Time exit queued'", "'Next open · time exit'")
+    panel = replace_once(panel, "            else\n                singlePlanRow(row, 'Last close check'", """                if singleExecutionNote != ''
+                    singlePlanRow(row, 'Execution note', singlePanelWrap(singleExecutionNote), singlePanelWait)
+                    row += 1
+            else
+                singlePlanRow(row, 'Last close check'""")
+    panel = replace_once(panel, "singlePlanRow(row, 'Previous outcome', singlePanelWrap(lastPlanOutcome), singlePanelLabel)", """singlePlanRow(row, 'Previous outcome', singlePanelWrap(lastPlanOutcome), singleExecutionNote == '' ? singlePanelLabel : singlePanelWait)
+                    if not na(singleExitEstimate)
+                        row += 1
+                        singlePlanRow(row, 'Estimated exit', priceText(singleExitEstimate), singlePanelEntry, true, 'Modeled chart-candle exit price.')""")
+    source = replace_once(source, include('panel'), panel)
+    return replace_once(source, ',"executionReview":3}', ',"executionReview":4}')
+
+
+def setup_watch_review(source: str) -> str:
+    source = replace_once(source, '· FOREX.com OHLC Execution Review"', '· FOREX.com Setup Watch Review"')
+    source = replace_once(source, '0.9.0-forexcom-ohlc.1', '0.9.0-forexcom-watch.1')
+    return replace_block(source, 'singleWatchSetup(int confirmedBar) =>', '\nif barstate.islast or barstate.islastconfirmedhistory',
+                         include('watch_review'))
+
+
+def ohlc_review_preset(source: str, entry_mode: str) -> str:
+    source = optimize_coverage_parent(source, capture_h1=False)
+    source = replace_once(source, f'· FOREX.com OHLC Execution Review"',
+                          f'· FOREX.com OHLC {entry_mode} Research"')
+    source = replace_once(source, 'if barstate.isconfirmed and marketAllowed\n',
+                          'if barstate.isconfirmed and marketAllowed and (not useResearchWindow or time < researchEnd or pending or active)\n')
+    for name in ('enableB', 'enableC', 'enableD', 'enableE', 'enableF', 'enableG', 'enableH', 'auditLog', 'useResearchWindow'):
+        source = replace_once(source, f'{name} = input.bool(false,', f'{name} = input.bool(true,')
+    for name in ('showEMA', 'showPlanPanel', 'showTrade'):
+        source = replace_once(source, f'{name} = input.bool(true,', f'{name} = input.bool(false,')
+    source = replace_once(source, "entryMode = input.string('Close',", f"entryMode = input.string('{entry_mode}',")
+    start, end = ('06', '27') if entry_mode == 'Close' else ('02', '28')
+    for name, day in (('researchStart', start), ('researchEnd', end)):
+        line = next(line for line in source.splitlines() if line.startswith(f'{name} = input.time(timestamp('))
+        date = line.split("'", 2)[1]
+        source = replace_once(source, line, line.replace(date, f'{day} Nov 2026 00:00 +0000', 1))
+    if entry_mode == 'Close':
+        source = replace_once(source, 'requireCrtDisplacement = input.bool(false,', 'requireCrtDisplacement = input.bool(true,')
+    else:
+        source = replace_once(source, 'minRR = input.float(3.0,', 'minRR = input.float(1.2,')
+    return source
 
 
 def main() -> None:
@@ -347,10 +479,23 @@ def main() -> None:
     mode.add_argument('--audit-target-reach', action='store_true', help='Print a Strategy copy with favorable-excursion audit fields.')
     mode.add_argument('--audit-forward-coverage', action='store_true', help='Print a Strategy copy with a read-only forward-window coverage check.')
     mode.add_argument('--audit-crt-displacement', action='store_true', help='Print the CRT research Strategy with the forward coverage check.')
+    mode.add_argument('--audit-crt-indicator', action='store_true', help='Print the CRT research Indicator with a paired-capture summary.')
     mode.add_argument('--audit-crt-runtime', action='store_true', help='Print the separate CRT runtime experiment with the coverage check.')
+    mode.add_argument('--audit-m15-runtime', action='store_true', help='Print the separate single-target M15 Strategy with the coverage check.')
+    mode.add_argument('--audit-closer-target-runtime', action='store_true', help='Print the optional nearer-target Strategy with the coverage check.')
     mode.add_argument('--alert-indicator', action='store_true', help='Print the separate FOREX.com single-target Indicator with webhook alerts.')
     mode.add_argument('--panel-indicator', action='store_true', help='Print the alert-enabled FOREX.com Indicator with the updated panel.')
+    mode.add_argument('--audit-execution-panel', action='store_true', help='Print the execution panel with the chart candle coverage audit.')
+    mode.add_argument('--audit-watch-runtime', action='store_true', help='Print the Setup Watch Review Indicator with the chart candle coverage audit.')
+    mode.add_argument('--ohlc-review-preset', choices=('Close', 'Limit', 'Breakout'), help='Print the OHLC Indicator with the matching historical research preset.')
+    parser.add_argument('--parent-only', action='store_true', help='Print the Pine source bound to a runtime coverage record, before appending the coverage calculations.')
     args = parser.parse_args()
+    if args.parent_only and not (
+        args.audit_crt_runtime or args.audit_execution_panel or args.audit_m15_runtime
+        or args.audit_closer_target_runtime or args.audit_watch_runtime
+    ):
+        parser.error('--parent-only requires --audit-crt-runtime, --audit-m15-runtime, '
+                     '--audit-closer-target-runtime, --audit-execution-panel, or --audit-watch-runtime')
     shared = indicator()
     overlay = shared.replace('    // BROKER_SYNC\n', '').replace('// STRATEGY_ORDER_ADAPTER\n', '')
     if args.audit_indicator:
@@ -365,19 +510,46 @@ def main() -> None:
     if args.audit_crt_displacement:
         sys.stdout.buffer.write(forward_coverage_audit(crt_displacement_research(strategy(shared)), log_body_atr=True).encode('utf-8'))
         return
-    if args.audit_crt_runtime:
-        sys.stdout.buffer.write(crt_runtime_audit(crt_displacement_research(strategy(shared))).encode('utf-8'))
+    if args.audit_crt_runtime or args.audit_m15_runtime or args.audit_closer_target_runtime:
+        parent = crt_runtime_parent(crt_displacement_research(strategy(shared)))
+        if args.audit_m15_runtime:
+            parent = m15_alignment_research(parent, 'FOREX.com CRT Runtime Audit', '0.9.0-crt-runtime-audit.1')
+        if args.audit_closer_target_runtime:
+            parent = closer_target_research(parent)
+        sys.stdout.buffer.write((parent if args.parent_only else optimized_coverage_audit(parent)).encode('utf-8'))
         return
     crt_indicator = crt_displacement_research(overlay)
+    if args.audit_crt_indicator:
+        sys.stdout.buffer.write(log_crt_setting(indicator_audit(crt_indicator)).encode('utf-8'))
+        return
     alerts_indicator = single_target_alerts(crt_indicator)
     if args.alert_indicator:
         sys.stdout.buffer.write(alerts_indicator.encode('utf-8'))
         return
     panel_indicator = single_target_panel(alerts_indicator)
+    if args.ohlc_review_preset:
+        panel = ohlc_execution_review(panel_execution_review(panel_indicator))
+        sys.stdout.buffer.write(ohlc_review_preset(panel, args.ohlc_review_preset).encode('utf-8'))
+        return
     if args.panel_indicator:
         sys.stdout.buffer.write(panel_indicator.encode('utf-8'))
         return
-    execution_review = review_estimates(overlay)
+    if args.audit_execution_panel:
+        parent = panel_execution_review(panel_indicator)
+        parent = replace_once(parent, '· FOREX.com Single Target Execution Panel"', '· FOREX.com Execution Panel Runtime Audit"')
+        parent = optimize_coverage_parent(replace_once(parent, '0.9.0-forexcom-alerts.2', '0.9.0-panel-runtime-audit.1'))
+        sys.stdout.buffer.write((parent if args.parent_only else optimized_coverage_audit(parent)).encode('utf-8'))
+        return
+    execution_panel = panel_execution_review(panel_indicator)
+    ohlc_panel = ohlc_execution_review(execution_panel)
+    watch_panel = setup_watch_review(ohlc_panel)
+    if args.audit_watch_runtime:
+        source = watch_panel if args.parent_only else forward_coverage_audit(watch_panel, log_body_atr=True)
+        sys.stdout.buffer.write(source.encode('utf-8'))
+        return
+    execution_review = indicator_audit(review_estimates(replace_once(
+        overlay, '· Single Target",', '· Single Target Execution Review",'
+    )), execution_review=True)
     broker = strategy(shared)
     fresh_indicator = fresh_confirmation(execution_review, '· Single Target Execution Review')
     fresh_strategy = fresh_confirmation(broker, '· Single Target')
@@ -393,6 +565,17 @@ def main() -> None:
         'strategy_single_target_crt_displacement.pine': crt_displacement_research(broker),
         'indicator_single_target_forexcom_alerts.pine': alerts_indicator,
         'indicator_single_target_forexcom_panel.pine': panel_indicator,
+        'indicator_single_target_forexcom_execution_panel.pine': execution_panel,
+        'indicator_single_target_forexcom_ohlc_review.pine': ohlc_panel,
+        'indicator_single_target_forexcom_watch_review.pine': watch_panel,
+        'indicator_single_target_forexcom_ohlc_m15_alignment.pine':
+            m15_alignment_research(ohlc_panel, 'FOREX.com OHLC Execution Review', '0.9.0-forexcom-ohlc.1'),
+        'strategy_single_target_m15_alignment.pine': optimized_coverage_audit(m15_alignment_research(
+            crt_runtime_parent(crt_displacement_research(broker)), 'FOREX.com CRT Runtime Audit', '0.9.0-crt-runtime-audit.1',
+        )),
+        'strategy_single_target_closer_target.pine': optimized_coverage_audit(closer_target_research(
+            crt_runtime_parent(crt_displacement_research(broker)),
+        )),
     }
     for filename, generated in builds.items():
         output = EXPERIMENTS / filename

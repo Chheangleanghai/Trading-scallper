@@ -93,3 +93,24 @@ it('keeps conditional fills and frozen comparators on the baseline rounding path
     "float estimate = marketOrder ? estimateMarketFill(dir, open, entrySlippageTicks, syminfo.mintick) : roundPrice(adverseEntryPrice(dir, touchedPrice, entrySlippageTicks, syminfo.mintick))",
   );
 });
+
+it('uses the verified execution logic in the separate FOREX.com alert panel', () => {
+  const candidate = readExperiment('indicator_single_target_forexcom_execution_panel.pine');
+  const reference = readExperiment('indicator_single_target_execution_review.pine');
+  const panel = readExperiment('indicator_single_target_forexcom_panel.pine');
+  const execution = (source) => source.slice(
+    source.indexOf('    bool estimatedFillAtOpen = false'),
+    source.indexOf('    if stage > 0 and'),
+  );
+  expect(execution(candidate)).not.toBe('');
+  expect(execution(candidate)).toBe(execution(reference));
+
+  const alertBlocks = /^([ ]*)\/\/ SINGLE_TARGET_ALERTS_BEGIN\n[\s\S]*?^\1\/\/ SINGLE_TARGET_ALERTS_END\n/gm;
+  expect(candidate.match(alertBlocks)).toEqual(panel.match(alertBlocks));
+  const panelStart = '// Display the current plan and the latest confirmed decision.';
+  const table = (source) => source.slice(source.indexOf(panelStart), source.indexOf('if auditLog and newSignal'));
+  expect(table(candidate)).toBe(table(panel));
+  expect(candidate).toContain("const string SCRIPT_VERSION = '0.9.0-forexcom-alerts.2'");
+  expect(candidate).toContain("ticker.standard(syminfo.tickerid) == 'FOREXCOM:XAUUSD'");
+  expect(candidate).toContain(',"executionReview":3');
+});

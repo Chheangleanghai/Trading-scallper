@@ -113,6 +113,46 @@ it("keeps concurrent webhook event responses and Telegram messages associated co
   for (const row of batch) expect(received.filter((message) => String(message.text).includes(`ID: ${row.eventId}\n`))).toHaveLength(1);
 });
 
+it("delivers distinct single-target entry and stop events observed on the same candle", async () => {
+  const timestamp = 1793964000000;
+  const eventTimestamp = timestamp + 300_000;
+  const plan = {
+    targetMode: "SINGLE",
+    symbol: "FOREXCOM:XAUUSD",
+    timeframe: "5",
+    strategy: "B_CRT",
+    direction: "BUY",
+    entry: 4000,
+    sl: 3995,
+    tp: 4020,
+    quality: 80,
+    timestamp,
+    eventTimestamp,
+    executionModel: "INDICATOR_ESTIMATE",
+    filledEntry: 4000.02,
+    h1Trend: "Bullish",
+  };
+  const simultaneous = [
+    { ...plan, eventType: "ENTRY_TRIGGERED", status: "ENTRY_TRIGGERED" },
+    { ...plan, eventType: "TRADE_CLOSED", status: "CLOSED", closeReason: "STOP", closedAt: eventTimestamp },
+  ].map((event) => ({ ...event, eventId: `FOREXCOM:XAUUSD:5:${timestamp}:BUY:B_CRT:0.9.0-forexcom-alerts.1:${event.eventType}` }));
+  const results = await Promise.all(simultaneous.map((event) => invoke(JSON.stringify(event))));
+  expect(results.map(({ status, result }) => [status, result])).toEqual(
+    simultaneous.map(({ eventId }) => [200, { ok: true, eventId }]),
+  );
+  expect(received).toHaveLength(simultaneous.length);
+  for (const { eventId, eventType } of simultaneous) {
+    const matches = received.filter(({ text }) => String(text).includes(`ID: ${eventId}\n`));
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toMatchObject({ chat_id: "configured-chat", parse_mode: "HTML" });
+    expect(matches[0].text).toContain(eventType);
+    expect(matches[0].text).toContain("TP: 4020 (4.00R)");
+    expect(matches[0].text).toContain("Filled entry (Indicator estimate): 4000.02");
+    expect(matches[0].text).not.toMatch(/^TP[123]:/m);
+    if (eventType === "TRADE_CLOSED") expect(matches[0].text).toContain("Closed: STOP");
+  }
+});
+
 it("honors Telegram's retry delay and records its message ID on the successful attempt", async () => {
   const outbox = new LocalSqliteOutbox(":memory:");
   const signal = validate(rows[0]);

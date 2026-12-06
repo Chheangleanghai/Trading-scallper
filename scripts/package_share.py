@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import os
 from pathlib import Path, PurePosixPath
 import re
 import tempfile
 import zipfile
+import zlib
 
 EXCLUDED_PARTS = {
     ".git", ".vercel", "node_modules", "__pycache__", ".pytest_cache",
@@ -19,6 +22,17 @@ EXCLUDED_NAMES = {
     "secrets.json", "secrets.yaml", "secrets.yml", "auth.json",
 }
 EXCLUDED_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".ppk", ".crt", ".cer", ".der", ".sqlite", ".sqlite3", ".db", ".token", ".secret", ".zip", ".7z", ".tar", ".tgz", ".gz", ".bz2", ".xz"}
+NATIVE_CAPTURE_PATHS = {
+    "reports/native-v090/ah-holding-comparison-2026-11-21/ksnr-strategy-15-native.csv.gz",
+    "reports/native-v090/single-target-paired-2026-11-29/execution-panel-dec02-breakout-native-alerts.csv.gz",
+    "reports/native-v090/single-target-paired-2026-11-29/execution-panel-dec02-close-native-alerts.csv.gz",
+    "reports/native-v090/single-target-paired-2026-11-29/execution-panel-dec02-limit-native-alerts.csv.gz",
+    "reports/native-v090/single-target-paired-2026-11-29/indicator-dec02-crt-candle-coverage-native.csv.gz",
+    "reports/native-v090/single-target-paired-2026-11-29/indicator-dec02-limit-native-alerts.csv.gz",
+    "reports/native-v090/single-target-paired-2026-11-29/strategy-dec02-crt-candle-coverage-native.csv.gz",
+}
+MAX_CAPTURE_GZIP_BYTES = 256 * 1024
+MAX_CAPTURE_CSV_BYTES = 2 * 1024 * 1024
 SECRET_PATTERNS = (
     re.compile(rb"\b\d{6,12}:[A-Za-z0-9_-]{30,}\b"),  # Telegram bot token shape
     re.compile(rb"\bxox[baprs]-[A-Za-z0-9-]{20,}\b"),
@@ -120,6 +134,33 @@ def contains_credential_pattern(contents: bytes) -> bool:
                for pattern in SECRET_PATTERNS for match in pattern.finditer(contents))
 
 
+def verify_native_capture(name: str, contents: bytes) -> None:
+    # Require a gzip member with no optional filename, comment, or extra fields.
+    if not contents.startswith(b"\x1f\x8b\x08\x00"):
+        raise ValueError(f"native capture must be a gzip member without optional fields: {name}")
+    inflater = zlib.decompressobj(wbits=16 + zlib.MAX_WBITS)
+    try:
+        payload = inflater.decompress(contents, MAX_CAPTURE_CSV_BYTES + 1)
+    except zlib.error:
+        raise ValueError(f"invalid native capture gzip: {name}") from None
+    if len(payload) > MAX_CAPTURE_CSV_BYTES:
+        raise ValueError(f"native capture exceeds decompressed size limit: {name}")
+    if not inflater.eof or inflater.unused_data:
+        raise ValueError(f"native capture must contain exactly one complete gzip member: {name}")
+    if contains_credential_pattern(payload):
+        raise ValueError(f"share archive contains a credential-like value in {name}")
+    try:
+        rows = csv.reader(io.StringIO(payload.decode("utf-8-sig"), newline=""), strict=True)
+        if next(rows, None) == ["Date", "Message"]:
+            first = next(rows, None)
+            if (first and len(first) == 2 and all(first)
+                    and all(len(row) == 2 and all(row) for row in rows)):
+                return
+    except (UnicodeError, csv.Error):
+        pass
+    raise ValueError(f"native capture must be a nonempty TradingView Date,Message CSV: {name}")
+
+
 def excluded(relative: Path) -> bool:
     parts = relative.parts
     name = relative.name
@@ -131,7 +172,9 @@ def excluded(relative: Path) -> bool:
         return True
     if "secret" in name.lower() or "credential" in name.lower():
         return True
-    if name in EXCLUDED_NAMES or name.lower().endswith(tuple(EXCLUDED_SUFFIXES)):
+    if name in EXCLUDED_NAMES:
+        return True
+    if relative.as_posix() not in NATIVE_CAPTURE_PATHS and name.lower().endswith(tuple(EXCLUDED_SUFFIXES)):
         return True
     if name.startswith("id_rsa") or name.startswith("id_ed25519"):
         return True
@@ -166,6 +209,8 @@ def create_archive(root: Path, output: Path) -> int:
                     relative = path.relative_to(root)
                     if excluded(relative) or path.is_symlink() or not path.is_file():
                         continue
+                    if relative.as_posix() in NATIVE_CAPTURE_PATHS and path.stat().st_size > MAX_CAPTURE_GZIP_BYTES:
+                        raise ValueError(f"native capture exceeds compressed size limit: {relative}")
                     archive.write(path, relative.as_posix())
                     written += 1
         verify_archive(temporary)
@@ -181,15 +226,22 @@ def verify_archive(path: Path) -> None:
         names = archive.namelist()
         if ".env.example" not in names:
             raise ValueError("share archive is missing .env.example")
-        for name in names:
+        for info in archive.infolist():
+            name = info.filename
             member = PurePosixPath(name)
-            if member.is_absolute() or ".." in member.parts or "\\" in name or excluded(Path(*member.parts)):
+            if (info.orig_filename != name or member.as_posix() != name or member.is_absolute()
+                    or ".." in member.parts or "\\" in name or excluded(Path(*member.parts))):
                 raise ValueError("share archive contains a forbidden or unsafe path")
+            is_native_capture = name in NATIVE_CAPTURE_PATHS
+            if is_native_capture and info.file_size > MAX_CAPTURE_GZIP_BYTES:
+                raise ValueError(f"native capture exceeds compressed size limit: {name}")
             # Shared Pine sources use .pine.inc, and copied logs can have any
             # suffix. A filename must not disable credential-pattern checks.
-            contents = archive.read(name)
+            contents = archive.read(info)
             if contains_credential_pattern(contents):
                 raise ValueError(f"share archive contains a credential-like value in {name}")
+            if is_native_capture:
+                verify_native_capture(name, contents)
 
 
 def main() -> int:

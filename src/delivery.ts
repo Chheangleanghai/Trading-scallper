@@ -46,6 +46,20 @@ export interface OutboxRepository {
   acceptUnique(record: OutboxRecord): Promise<AtomicAcceptResult>;
 }
 
+export interface ClaimedOutboxRecord extends OutboxRecord {
+  state: "processing";
+  leaseToken: string;
+  leaseUntil: number;
+}
+
+type MaybePromise<T> = T | Promise<T>;
+
+export interface WorkerOutboxRepository extends OutboxRepository {
+  claimNext(now: number, leaseMs: number | undefined, maxAttempts: number): MaybePromise<ClaimedOutboxRecord | undefined>;
+  markSendStarted(claim: ClaimedOutboxRecord, now: number): MaybePromise<boolean>;
+  finishClaim(claim: ClaimedOutboxRecord, decision: DeliveryDecision, now: number): MaybePromise<boolean>;
+}
+
 export type EnqueueResult =
   | { kind: "queued"; record: OutboxRecord }
   | { kind: "duplicate"; record: OutboxRecord }
@@ -233,4 +247,24 @@ export function decideDelivery(
   }
 
   return retryDecision(attemptCount, now, policy, options.random ?? Math.random);
+}
+
+export async function deliverNext(
+  repository: WorkerOutboxRepository,
+  send: (payload: Signal) => Promise<TelegramOutcome>,
+  now: number,
+  options: { leaseMs?: number; policy?: RetryPolicy; random?: () => number; clock?: () => number } = {},
+): Promise<{ kind: "idle" } | { kind: "lease_lost" } | { kind: "processed"; decision: DeliveryDecision }> {
+  if (options.policy) validateRetryPolicy(options.policy);
+  const maxAttempts = options.policy?.maxAttempts ?? defaultRetryPolicy.maxAttempts;
+  const claim = await repository.claimNext(now, options.leaseMs, maxAttempts);
+  if (!claim) return { kind: "idle" };
+  if (!await repository.markSendStarted(claim, now)) return { kind: "lease_lost" };
+  let outcome: TelegramOutcome;
+  try { outcome = await send(claim.payload); }
+  catch { outcome = { kind: "transport_error", requestMayHaveReachedTelegram: true }; }
+  const completedAt = (options.clock ?? Date.now)();
+  const decision = decideDelivery(outcome, claim.attemptCount, completedAt, options);
+  if (!await repository.finishClaim(claim, decision, completedAt)) return { kind: "lease_lost" };
+  return { kind: "processed", decision };
 }

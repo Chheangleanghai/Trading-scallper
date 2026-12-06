@@ -1,5 +1,8 @@
 {
-  "functions": { "api/webhook.ts": { "maxDuration": 10 } },
+  "functions": {
+    "api/webhook.ts": { "maxDuration": 10 },
+    "api/delivery-drain.ts": { "maxDuration": 30 }
+  },
   "rewrites": [
     {
       "source": "/api/webhook/:secret",

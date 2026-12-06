@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { compareSingleTargetCrtDisplacement, compareSingleTargetThresholds } from "./analyze-single-target-quality.mjs";
-import { decodePineCapture, readDiagnosticInput } from "./analyze-signal-diagnostics.mjs";
+import { readCaptureRecord, readDiagnosticInput } from "./analyze-signal-diagnostics.mjs";
 
 const root = new URL("../", import.meta.url);
 const manifests = new URL("reports/native-v090/single-target-paired-2026-11-29/", root);
@@ -28,23 +28,8 @@ function requireMatch(value, expected, detail) {
   if (JSON.stringify(value) !== JSON.stringify(expected)) throw new Error(`${detail} mismatch`);
 }
 
-function readCoverageRecord(text, name, recordMarker) {
-  const records = decodePineCapture(text).split(/\r?\n/).filter((line) => recordMarker.test(line));
-  if (records.length !== 1) throw new Error(`${name} needs exactly one record`);
-  let record;
-  try {
-    record = JSON.parse(records[0].replace(recordMarker, ""));
-  } catch {
-    throw new Error(`${name} has a malformed record`);
-  }
-  if (!record || typeof record !== "object" || Array.isArray(record)) {
-    throw new Error(`${name} has an invalid record`);
-  }
-  return record;
-}
-
 function readCoverage(text, name, fields) {
-  const record = readCoverageRecord(text, `${name} forward coverage`, marker);
+  const record = readCaptureRecord(text, `${name} forward coverage`, marker);
   return Object.fromEntries(fields.map((field) => [field, record[field]]));
 }
 
@@ -58,7 +43,7 @@ function verifyLondonSessionAudit(text, coverage) {
     throw new Error("London session audit requires timestamps aligned to the five-minute grid");
   }
 
-  const record = readCoverageRecord(text, "London session audit", londonMarker);
+  const record = readCaptureRecord(text, "London session audit", londonMarker);
   requireMatch(record.schema, londonSchema, "London session audit schema");
   for (const field of ["symbol", "timeframe", "researchStart", "researchEnd", "firstOpen", "lastClose", "digest"]) {
     requireMatch(record[field], coverage[field], `London session audit ${field}`);
@@ -137,7 +122,10 @@ function validateCoverage(coverage, result, name, manifest, checkpoint) {
   }
 }
 
-function verifyForwardPair(controlText, candidateText, manifest, { control, candidate }, { checkpoint, londonSessionAudit }) {
+function verifyForwardPair(controlText, candidateText, manifest, { control, candidate }, { checkpoint, londonSessionAudit, releaseCheck }) {
+  if (releaseCheck && (checkpoint || londonSessionAudit === undefined)) {
+    throw new Error("Release verification requires a final capture and the independent London candle audit");
+  }
   const sourceHash = createHash("sha256").update(readFileSync(new URL(manifest.source, root))).digest("hex");
   requireMatch(sourceHash, manifest.sourceSha256, "Local frozen Strategy SHA-256");
   const common = manifest.commonInputs;
@@ -204,33 +192,34 @@ function verifyForwardPair(controlText, candidateText, manifest, { control, cand
   return result;
 }
 
-export function verifySingleTargetForward(controlText, candidateText, { checkpoint = false, runtimeAudit = false, londonSessionAudit } = {}) {
+export function verifySingleTargetForward(controlText, candidateText, { checkpoint = false, runtimeAudit = false, londonSessionAudit, releaseCheck = false } = {}) {
   const manifest = runtimeAudit ? {
     ...thresholdManifest,
     ...thresholdManifest.runtimeAudit,
     commonInputs: { ...thresholdManifest.commonInputs, confirmationBodyAtr: thresholdManifest.runtimeAudit.confirmationBodyAtr },
   } : thresholdManifest;
   const pair = compareSingleTargetThresholds(controlText, candidateText, {
-    verifyEntryEvents: true,
+    verifyTerminalEvents: true,
     requireCrtDisabled: manifest.crtDisplacement === false,
   });
-  return verifyForwardPair(controlText, candidateText, manifest, pair, { checkpoint, londonSessionAudit });
+  return verifyForwardPair(controlText, candidateText, manifest, pair, { checkpoint, londonSessionAudit, releaseCheck });
 }
 
-export function verifySingleTargetCrtForward(controlText, candidateText, { runtimeAudit = false, checkpoint = false, londonSessionAudit } = {}) {
-  const pair = compareSingleTargetCrtDisplacement(controlText, candidateText);
+export function verifySingleTargetCrtForward(controlText, candidateText, { runtimeAudit = false, checkpoint = false, londonSessionAudit, releaseCheck = false } = {}) {
+  const pair = compareSingleTargetCrtDisplacement(controlText, candidateText, { verifyTerminalEvents: true });
   const manifest = runtimeAudit ? { ...crtManifest, ...crtManifest.runtimeAudit } : crtManifest;
-  return verifyForwardPair(controlText, candidateText, manifest, pair, { checkpoint, londonSessionAudit });
+  return verifyForwardPair(controlText, candidateText, manifest, pair, { checkpoint, londonSessionAudit, releaseCheck });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const usage = "Usage: node scripts/verify-single-target-forward.mjs [--checkpoint] " +
+  const usage = "Usage: node scripts/verify-single-target-forward.mjs [--checkpoint | --release-check] " +
     "[--crt-displacement | --crt-runtime | --threshold-runtime] [--london-session-audit <log-or-csv>] " +
     "<control-log-or-csv> <candidate-log-or-csv>";
   try {
     const { values, positionals } = parseArgs({
       options: {
         checkpoint: { type: "boolean" },
+        "release-check": { type: "boolean" },
         "crt-displacement": { type: "boolean" },
         "crt-runtime": { type: "boolean" },
         "threshold-runtime": { type: "boolean" },
@@ -249,6 +238,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       const auditPath = values["london-session-audit"];
       const options = {
         checkpoint: values.checkpoint,
+        releaseCheck: values["release-check"],
         londonSessionAudit: auditPath === undefined ? undefined : readDiagnosticInput(auditPath),
       };
       const isCrt = values["crt-displacement"] || values["crt-runtime"];

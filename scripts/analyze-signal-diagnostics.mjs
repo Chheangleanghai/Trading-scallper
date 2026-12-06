@@ -57,7 +57,7 @@ export function readDiagnosticInput(path) {
 }
 
 // Native Date,Message CSV (RFC4180 quoting, escaped quotes and multiline fields), or copied log lines.
-export function decodePineCapture(text) {
+export function decodePineCapture(text, { includeTimestamps = false } = {}) {
   text = text.replace(/^\uFEFF/, '');
   if (!/^"?Date"?,"?Message"?\r?\n/.test(text)) return text;
   const rows = []; let row = [], cell = '', quoted = false;
@@ -74,7 +74,22 @@ export function decodePineCapture(text) {
   if (cell || row.length) { row.push(cell.replace(/\r$/, '')); rows.push(row); }
   assert(rows.shift().join(',') === 'Date,Message', 'Expected native Date,Message columns');
   assert(rows.every(r => r.length === 2), 'Malformed native CSV row');
-  return rows.map(r => r[1]).join('\n');
+  return rows.map(([date, message]) => includeTimestamps ? `[${date}]: ${message}` : message).join('\n');
+}
+
+export function readCaptureRecord(text, name, marker) {
+  const records = decodePineCapture(text).split(/\r?\n/).filter((line) => marker.test(line));
+  if (records.length !== 1) throw new Error(`${name} needs exactly one record`);
+  let record;
+  try {
+    record = JSON.parse(records[0].replace(marker, ''));
+  } catch {
+    throw new Error(`${name} has a malformed record`);
+  }
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    throw new Error(`${name} has an invalid record`);
+  }
+  return record;
 }
 
 function costSummary(positions) {

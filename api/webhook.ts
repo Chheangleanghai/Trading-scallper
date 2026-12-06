@@ -1,4 +1,6 @@
-import { timingSafeEqual, createHash } from "node:crypto";
+import { enqueueSignal } from "../src/delivery.js";
+import { loadManagedOutbox } from "../src/managed-outbox.js";
+import { secretMatches } from "../src/request-auth.js";
 import { validate } from "../src/validation.js";
 import { sendTelegram } from "../src/telegram.js";
 interface Request {
@@ -28,14 +30,11 @@ export default async function webhook(req: Request, res: Response) {
   } = process.env;
   if (!token || !chat || !secret || secret.length < 32 || secret.length > 256)
     return res.status(503).json({ error: "Service not configured" });
-  const supplied = req.query.secret;
-  const hash = (v: string) => createHash("sha256").update(v).digest();
-  if (
-    typeof supplied !== "string" ||
-    supplied.length > 256 ||
-    !timingSafeEqual(hash(supplied), hash(secret))
-  )
+  if (!secretMatches(req.query.secret, secret))
     return res.status(401).json({ error: "Unauthorized" });
+  const outbox = loadManagedOutbox();
+  if (outbox.mode === "invalid")
+    return res.status(503).json({ error: "Managed outbox not configured" });
   // Check the declared size before touching Vercel's lazy parsed-body helper.
   const contentLength = req.headers["content-length"];
   if (contentLength !== undefined) {
@@ -64,6 +63,16 @@ export default async function webhook(req: Request, res: Response) {
       return res.status(413).json({ error: "Payload too large" });
     }
     return res.status(400).json({ error: "Invalid signal" });
+  }
+  if (outbox.mode === "managed") {
+    try {
+      const result = await enqueueSignal(outbox.repository, "tradingview", signal);
+      if (result.kind === "collision_quarantined")
+        return res.status(409).json({ error: "Conflicting event ID", eventId: signal.eventId });
+      return res.status(202).json({ ok: true, eventId: signal.eventId, delivery: result.record.state });
+    } catch {
+      return res.status(502).json({ error: "Outbox acceptance not confirmed" });
+    }
   }
   try {
     await sendTelegram(signal, token, chat);

@@ -1061,13 +1061,13 @@ singleWatchClose(int direction, float trigger) =>
     (direction == 1 ? '≥ ' : '≤ ') + priceText(qualifyingTick)
 
 singleWatchSetup(int confirmedBar) =>
-    bool stagedSweep = enableA and stage > 0
+    bool stagedSweep = enableA and stage > 0 and directionAllowed(tradeSide, dir)
     Candidate watching = na
     if stagedSweep
         watching := candA
     else
         for candidate in candidates
-            if candidate.id != candA.id and candidate.enabled and candidate.stage > 0
+            if candidate.id != candA.id and candidate.enabled and candidate.stage > 0 and directionAllowed(tradeSide, candidate.direction)
                 watching := candidate
                 break
     string module = ''

@@ -1,4 +1,9 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { readDiagnosticInput } from "../scripts/analyze-signal-diagnostics.mjs";
 import { compareSingleTargetCaptures } from "../scripts/compare-single-target.mjs";
 
 const period = 300_000;
@@ -51,6 +56,9 @@ const fill = {
   fill: 4000.02,
 };
 
+const exit = { ...fill, kind: "TIME_EXIT", observedAt: fill.observedAt + 3 * period };
+const settled = { openPosition: false, pendingOrder: false };
+
 function capture({ plans = [plan], events = [fill], summary = {}, prefix = "" } = {}) {
   const line = (type, value) => `${prefix}SINGLE_TARGET_${type} ${JSON.stringify(value)}`;
   return [
@@ -80,6 +88,18 @@ describe("single-target capture parity", () => {
     expect(result.coverageMatched).toBe(true);
     expect(result.planParity).toBe(false);
     expect(result.planDifferences).toHaveLength(1);
+  });
+
+  it("compares the recorded M15 switch and requires alignment for filtered plans", () => {
+    const aligned = [{ ...plan, confirmedM15Structure: plan.direction }];
+    const off = capture({ plans: aligned, summary: { requireM15Structure: false } });
+    const on = capture({ plans: aligned, summary: { requireM15Structure: true } });
+    expect(compareSingleTargetCaptures(off, on).coverageDifferences).toEqual([
+      { field: "requireM15Structure", indicator: false, strategy: true },
+    ]);
+    expect(compareSingleTargetCaptures(on, on).planParity).toBe(true);
+    const opposing = capture({ plans: [{ ...plan, confirmedM15Structure: -plan.direction }], summary: { requireM15Structure: true } });
+    expect(() => compareSingleTargetCaptures(on, opposing)).toThrow("invalid or out-of-context plan");
   });
 
   it("preserves matching plans when an emulator fill differs from the estimate", () => {
@@ -129,6 +149,134 @@ describe("single-target capture parity", () => {
         fillParity: null,
       });
     }
+  });
+
+  it("compares the terminal reason and observation independently of entry fills", () => {
+    const indicator = capture({ events: [fill, exit], summary: settled });
+    const altered = capture({ events: [fill, { ...exit, kind: "TARGET_HIT", observedAt: exit.observedAt + period }], summary: settled });
+    expect(compareSingleTargetCaptures(indicator, indicator)).toMatchObject({
+      fillParity: true, outcomeCoverageComplete: true, outcomeParity: true, observedOutcomePairs: 1,
+    });
+    const result = compareSingleTargetCaptures(indicator, altered);
+    expect(result).toMatchObject({ fillParity: true, outcomeCoverageComplete: true, outcomeParity: false });
+    expect(result.outcomeDifferences.map(({ field }) => field)).toEqual(["kind", "observedAt"]);
+  });
+
+  it("compares unfilled cancellations and flags incomplete or contradictory outcomes", () => {
+    const cancel = { ...fill, kind: "ENTRY_CANCELLED", fill: null };
+    const cancelled = capture({ events: [cancel], summary: settled });
+    expect(compareSingleTargetCaptures(cancelled, cancelled)).toMatchObject({
+      fillParity: null, outcomeCoverageComplete: true, outcomeParity: true,
+    });
+    const filled = capture({ events: [fill, exit], summary: settled });
+    const missing = capture({ events: [fill], summary: settled });
+    expect(compareSingleTargetCaptures(filled, missing)).toMatchObject({
+      fillParity: true, outcomeCoverageComplete: false, outcomeParity: false,
+      outcomeDifferences: [{ planTimestamp: plan.planTimestamp, field: "missing-outcome", missingFrom: "strategy" }],
+    });
+    expect(compareSingleTargetCaptures(missing, missing)).toMatchObject({
+      fillParity: true, outcomeCoverageComplete: false, outcomeParity: null,
+    });
+    expect(() => compareSingleTargetCaptures(filled, capture({ events: [fill, cancel], summary: settled })))
+      .toThrow(/cancellation conflicts with fill/);
+    expect(() => compareSingleTargetCaptures(filled, capture({ events: [fill, exit, exit], summary: settled })))
+      .toThrow(/duplicate outcome/);
+    expect(() => compareSingleTargetCaptures(filled, capture({ events: [fill, { ...exit, observedAt: plan.planTimestamp }], summary: settled })))
+      .toThrow(/exit conflicts with fill/);
+  });
+
+  it("passes the strict CLI check against the paired native CRT captures", () => {
+    const directory = new URL("../reports/native-v090/single-target-paired-2026-11-29/", import.meta.url);
+    const captures = ["indicator", "strategy"].map((kind) =>
+      fileURLToPath(new URL(`${kind}-dec02-crt-nov06-27-paired-native.csv`, directory)));
+    const script = fileURLToPath(new URL("../scripts/compare-single-target.mjs", import.meta.url));
+    const strict = spawnSync(process.execPath, [script, "--require-outcomes", ...captures], { encoding: "utf8" });
+    expect(strict.stderr).toBe("");
+    expect(strict.status).toBe(0);
+    expect(JSON.parse(strict.stdout)).toMatchObject({
+      planParity: true, fillParity: true, outcomeCoverageComplete: true, outcomeParity: true, observedOutcomePairs: 6,
+    });
+
+    const older = ["indicator", "strategy"].map((kind) =>
+      readFileSync(new URL(`${kind}-limit-native.csv`, directory), "utf8"));
+    const differences = compareSingleTargetCaptures(...older);
+    expect(differences).toMatchObject({ outcomeCoverageComplete: true, outcomeParity: false, observedOutcomePairs: 65 });
+    expect(new Set(differences.outcomeDifferences.map(({ planTimestamp }) => planTimestamp)).size).toBe(17);
+  });
+
+  it("requires recorded CRT switches to match before reporting parity", () => {
+    const active = capture({ summary: { crtDisplacement: true } });
+    expect(compareSingleTargetCaptures(active, active).fillParity).toBe(true);
+    for (const other of [capture(), capture({ summary: { crtDisplacement: false } })]) {
+      const result = compareSingleTargetCaptures(active, other);
+      expect(result).toMatchObject({ coverageMatched: false, planParity: null, fillParity: null });
+      expect(result.coverageDifferences.map(({ field }) => field)).toEqual(["crtDisplacement"]);
+    }
+    expect(() => compareSingleTargetCaptures(active, capture({ summary: { crtDisplacement: "true" } })))
+      .toThrow("invalid coverage or settings");
+  });
+
+  it("binds distinct versions to each audit parent and requires matching candle fingerprints", () => {
+    const indicatorSource = "const string SCRIPT_VERSION = 'indicator-v1'\n";
+    const strategySource = "const string SCRIPT_VERSION = 'strategy-v1'\n";
+    const sources = { indicatorSource, strategySource };
+    const researchStart = firstLoadedBar + 6 * period;
+    const researchEnd = firstLoadedBar + 30 * period;
+    const audit = (source, scriptVersion, overrides = {}) => {
+      const base = capture({
+        plans: [{ ...plan, scriptVersion }],
+        events: [fill, exit],
+        summary: { ...settled, researchStart, researchEnd, scriptVersion },
+      });
+      const coverage = {
+        schema: "single-target-forward/v1", parentSha256: createHash("sha256").update(source).digest("hex"),
+        symbol: settings.symbol, timeframe: settings.timeframe, researchStart, researchEnd,
+        firstOpen: firstLoadedBar, lastClose: settings.endObserved,
+        warmupBars: 6, warmupH1Bars: 0, windowBars: 24, afterBars: 10, digest: 83603, confirmationBodyAtr: 0.7,
+        ...overrides,
+      };
+      return `${base}\nSINGLE_TARGET_COVERAGE ${JSON.stringify(coverage)}`;
+    };
+    const indicator = audit(indicatorSource, "indicator-v1");
+    const strategy = audit(strategySource, "strategy-v1");
+    expect(compareSingleTargetCaptures(indicator, strategy).coverageMatched).toBe(false);
+    expect(compareSingleTargetCaptures(indicator, strategy, sources)).toMatchObject({
+      candleCoverage: { matched: true }, scriptVersions: { indicator: "indicator-v1", strategy: "strategy-v1" },
+      coverageMatched: true, planParity: true, fillParity: true, outcomeParity: true,
+    });
+    const different = audit(strategySource, "strategy-v1", { digest: 83604 });
+    expect(compareSingleTargetCaptures(indicator, different, sources)).toMatchObject({
+      candleCoverage: { matched: false }, coverageMatched: false, planParity: null, fillParity: null, outcomeParity: null,
+      coverageDifferences: [{ scope: "candles", field: "digest" }],
+    });
+    expect(() => compareSingleTargetCaptures(indicator, strategy, { indicatorSource })).toThrow(/both Pine sources/);
+    expect(() => compareSingleTargetCaptures(indicator, strategy, { ...sources, strategySource: strategySource + "\n" }))
+      .toThrow(/coverage parent/);
+    expect(() => compareSingleTargetCaptures(indicator, audit(strategySource, "strategy-v1", { windowBars: 25 }), sources))
+      .toThrow(/invalid candle counts/);
+    expect(() => compareSingleTargetCaptures(indicator, strategy.split("\n").slice(0, -1).join("\n"), sources))
+      .toThrow(/needs exactly one record/);
+  });
+
+  it("reproduces the candle fingerprints and six historical outcomes from native runtime captures", () => {
+    const directory = new URL("../reports/native-v090/single-target-paired-2026-11-29/", import.meta.url);
+    const generator = fileURLToPath(new URL("../scripts/generate_single_target.py", import.meta.url));
+    const parent = (mode) => execFileSync("python3", [generator, mode, "--parent-only"], { encoding: "utf8" });
+    const [indicator, strategy] = ["indicator", "strategy"].map((kind) =>
+      readDiagnosticInput(new URL(`${kind}-dec02-crt-candle-coverage-native.csv.gz`, directory)));
+    expect(compareSingleTargetCaptures(indicator, strategy, {
+      indicatorSource: parent("--audit-execution-panel"), strategySource: parent("--audit-crt-runtime"),
+    })).toMatchObject({
+      coverageMatched: true,
+      candleCoverage: { matched: true, indicator: { digest: 27202653 } },
+      planParity: true,
+      fillParity: true,
+      outcomeCoverageComplete: true,
+      outcomeParity: true,
+      matchedPlans: 6,
+      observedFillPairs: 6,
+      observedOutcomePairs: 6,
+    });
   });
 
   it("rejects duplicate plans, duplicate fills, and incomplete captures", () => {

@@ -1,0 +1,217 @@
+{
+  "status": "IN_PROGRESS",
+  "window": {
+    "start": "2026-11-23T00:00:00Z",
+    "split": "2026-11-30T00:00:00.000Z",
+    "endExclusive": "2026-12-07T00:00:00Z",
+    "through": "2026-12-03T14:00:00.000Z"
+  },
+  "localFrozenSource": {
+    "source": "pine/experiments/strategy_m15_alignment.pine",
+    "sha256": "7cb9707f32b545447de8ddd4fe0a18b6baf53fe47ac084d6f2e5146d897be4d8"
+  },
+  "runs": [
+    {
+      "label": "M15 off",
+      "name": "reports/native-v090/ah-forward-2026-12-03/m15-off-native.csv",
+      "status": "OBSERVED_POSITIONS_RECONCILED",
+      "through": "2026-12-03T14:00:00.000Z",
+      "laterAuditRecords": 0,
+      "observedPartialPositionCount": 0,
+      "overall": {
+        "plans": 40,
+        "accepted": 40,
+        "completed": 40,
+        "wins": 15,
+        "losses": 25,
+        "breakevens": 0,
+        "winRate": 0.375,
+        "exitRows": 51,
+        "grossBeforeCommission": -16.970000000000013,
+        "commission": 70.12443760000001,
+        "net": -87.0944376,
+        "netPerPosition": -2.1773609400000002,
+        "averageNetR": -0.07518731476201664,
+        "finalExits": {
+          "stop": 3,
+          "target": 0,
+          "timeClose": 37,
+          "unclassified": 0
+        },
+        "acceptedWithoutCompletePosition": []
+      },
+      "weeks": {
+        "week1": {
+          "plans": 24,
+          "accepted": 24,
+          "completed": 24,
+          "wins": 11,
+          "losses": 13,
+          "breakevens": 0,
+          "winRate": 0.4583333333333333,
+          "exitRows": 33,
+          "grossBeforeCommission": 11.901999999999992,
+          "commission": 42.1222768,
+          "net": -30.2202768,
+          "netPerPosition": -1.2591782,
+          "averageNetR": -0.023596593048576836,
+          "finalExits": {
+            "stop": 2,
+            "target": 0,
+            "timeClose": 22,
+            "unclassified": 0
+          },
+          "acceptedWithoutCompletePosition": []
+        },
+        "week2": {
+          "plans": 16,
+          "accepted": 16,
+          "completed": 16,
+          "wins": 4,
+          "losses": 12,
+          "breakevens": 0,
+          "winRate": 0.25,
+          "exitRows": 18,
+          "grossBeforeCommission": -28.872,
+          "commission": 28.002160799999995,
+          "net": -56.8741608,
+          "netPerPosition": -3.55463505,
+          "averageNetR": -0.15257339733217629,
+          "finalExits": {
+            "stop": 1,
+            "target": 0,
+            "timeClose": 15,
+            "unclassified": 0
+          },
+          "acceptedWithoutCompletePosition": []
+        }
+      },
+      "moduleD": {
+        "plans": 4,
+        "accepted": 4,
+        "completed": 4,
+        "wins": 3,
+        "losses": 1,
+        "breakevens": 0,
+        "winRate": 0.75,
+        "exitRows": 7,
+        "grossBeforeCommission": 45.364999999999995,
+        "commission": 7.0631663,
+        "net": 38.3018337,
+        "netPerPosition": 9.575458425,
+        "averageNetR": 0.5406433450681754,
+        "finalExits": {
+          "stop": 0,
+          "target": 0,
+          "timeClose": 4,
+          "unclassified": 0
+        },
+        "acceptedWithoutCompletePosition": []
+      }
+    },
+    {
+      "label": "M15 on",
+      "name": "reports/native-v090/ah-forward-2026-12-03/m15-on-native.csv",
+      "status": "OBSERVED_POSITIONS_RECONCILED",
+      "through": "2026-12-03T14:00:00.000Z",
+      "laterAuditRecords": 0,
+      "observedPartialPositionCount": 0,
+      "overall": {
+        "plans": 28,
+        "accepted": 28,
+        "completed": 28,
+        "wins": 11,
+        "losses": 17,
+        "breakevens": 0,
+        "winRate": 0.39285714285714285,
+        "exitRows": 34,
+        "grossBeforeCommission": 70.40899999999999,
+        "commission": 49.1139409,
+        "net": 21.2950591,
+        "netPerPosition": 0.760537825,
+        "averageNetR": 0.00882274116375581,
+        "finalExits": {
+          "stop": 1,
+          "target": 0,
+          "timeClose": 27,
+          "unclassified": 0
+        },
+        "acceptedWithoutCompletePosition": []
+      },
+      "weeks": {
+        "week1": {
+          "plans": 18,
+          "accepted": 18,
+          "completed": 18,
+          "wins": 8,
+          "losses": 10,
+          "breakevens": 0,
+          "winRate": 0.4444444444444444,
+          "exitRows": 24,
+          "grossBeforeCommission": 52.961,
+          "commission": 31.6124089,
+          "net": 21.348591099999997,
+          "netPerPosition": 1.1860328388888888,
+          "averageNetR": 0.04116823014686372,
+          "finalExits": {
+            "stop": 1,
+            "target": 0,
+            "timeClose": 17,
+            "unclassified": 0
+          },
+          "acceptedWithoutCompletePosition": []
+        },
+        "week2": {
+          "plans": 10,
+          "accepted": 10,
+          "completed": 10,
+          "wins": 3,
+          "losses": 7,
+          "breakevens": 0,
+          "winRate": 0.3,
+          "exitRows": 10,
+          "grossBeforeCommission": 17.448,
+          "commission": 17.501532,
+          "net": -0.05353200000000058,
+          "netPerPosition": -0.005353200000000058,
+          "averageNetR": -0.04939913900583844,
+          "finalExits": {
+            "stop": 0,
+            "target": 0,
+            "timeClose": 10,
+            "unclassified": 0
+          },
+          "acceptedWithoutCompletePosition": []
+        }
+      },
+      "moduleD": {
+        "plans": 4,
+        "accepted": 4,
+        "completed": 4,
+        "wins": 3,
+        "losses": 1,
+        "breakevens": 0,
+        "winRate": 0.75,
+        "exitRows": 7,
+        "grossBeforeCommission": 45.364999999999995,
+        "commission": 7.0631663,
+        "net": 38.3018337,
+        "netPerPosition": 9.575458425,
+        "averageNetR": 0.5406433450681754,
+        "finalExits": {
+          "stop": 0,
+          "target": 0,
+          "timeClose": 4,
+          "unclassified": 0
+        },
+        "acceptedWithoutCompletePosition": []
+      },
+      "sharedExactPlans": 24
+    }
+  ],
+  "limits": [
+    "Use identical first loaded history and independent TradingView candle coverage through the cutoff.",
+    "Local source hash does not authenticate the native Pine Editor, Inputs, Properties or reported drawdown.",
+    "Net P&L includes commission. Unsettled or missing positions are excluded from win rate and net P&L."
+  ]
+}

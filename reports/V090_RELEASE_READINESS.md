@@ -1,8 +1,30 @@
 # v0.9.0 Release Readiness
 
-**Current assessment:** 2026-11-07
-**Project version:** 0.8.0  
-**Release decision:** **BLOCKED — current-source compile gates are accepted as passed; parity, replay, reproducible research and OOS gates remain open.**
+**Current assessment — December 6, 2026**
+
+The December-only scorecard tested a 15-, 30- and 45-minute holding limit and a closer single TP. The 30- and 45-minute cases reached the structural TP for +$42.13 after the modeled spread. The two 15-minute cases closed on time for +$16.17. These four runs traded the same winning December position. The 30-minute holding limit is a fixed research candidate for the remaining December evaluation. [December-only scorecard](native-v090/single-target-december-only-2026-12-06/README.md)
+
+The December 7 continuation window has not started as of this checkpoint; there are no new eligible positions and no second December win-rate estimate. Four hold/target settings replaying one trade remain one observation.
+
+**Release decision — retain v0.8.0 as the production baseline.** The single-target execution upgrade is available as a FOREX.com research Indicator. TradingView compiled its default build and completed the three historical entry presets with A–H enabled. The Close sample matched six archived Strategy exit prices. The Limit and Breakout runs reproduced their Indicator reference records. [Current TradingView evidence](native-v090/single-target-review-2026-11-29.md#december-2-ohlc-execution-upgrade)
+
+The research ZIP now preserves all seven compressed native captures needed by the automated suite. The optional managed Telegram queue passed tests against embedded PostgreSQL with simulated Telegram responses. A live TradingView alert through the hosted relay is pending. [ZIP verification](../RESEARCH_PACKAGE.md) · [Managed Telegram delivery](../TELEGRAM_SETUP.md#optional-managed-delivery)
+
+The first-week single-target checkpoint matched all 432 expected London candles. At 1.2R with the CRT displacement check off, two of three positions won and net P&L was −$0.41. At 3.0R, the CRT-off run lost its only position and the CRT-on run had zero positions. The settings are fixed through December 22 at 07:00 Cambodia time. [Single-target week-one verification](native-v090/single-target-review-2026-11-29.md#december-6-first-week-forward-verification)
+
+The separate legacy partial-exit checkpoint reconciled six native runs through December 3 at 21:00 Cambodia time. MSNR at 15 minutes improved on K-SNR and still lost $87.09. Adding confirmed M15 alignment to MSNR returned +$21.30 with 11 wins across 28 positions. The filtered run earned $21.35 in the first week and lost $0.05 in the elapsed second week before any extra spread allowance. The fixed window ends December 7 at 07:00 Cambodia time. [MSNR and M15 checkpoint](native-v090/ah-forward-2026-12-03/README.md)
+
+The December 4 single-target M15 study compared two historical weeks. The filter increased the loss in the earlier week and reduced the loss in the later week. The filtered cases had 5 wins from 10 completed positions and a combined −$24.59 after commission. Across the four paired settings, the Indicator and Strategy agreed on all 25 plans, fills, exit causes, observation candles and exit prices. The filter remains an optional research setting. [Single-target M15 evidence](native-v090/single-target-m15-2026-12-04/README.md)
+
+The matched closer take-profit study kept the entries and stops fixed and moved the target toward the first tick that models at least 1.2R after costs. It recorded one take-profit exit and reduced the combined historical loss from $39.44 to $30.14. Both settings won 8 of 15 positions. The option remains off by default in the research Strategy. [Closer target evidence](native-v090/single-target-review-2026-11-29.md#december-4-matched-closer-take-profit-test)
+
+The matched CRT module study found that stronger CRT confirmation earned $5.28 in the later November week and $20.10 at the December 4 evening checkpoint, after losing $29.22 in the earlier November week. The setting won 6 of 9 positions and lost $3.84 combined after commission and modeled slippage. Disabling CRT won 3 of 6 positions and lost $32.04 combined. The December branch at 1.2R remains a research comparison. [CRT module and confirmation evidence](native-v090/single-target-review-2026-11-29.md#december-4-crt-module-and-confirmation-test)
+
+The paired $0.20/oz spread run filtered out a winning December demand setup. The stronger CRT configuration won 5 of 8 and lost $11.17 across the same periods with spread applied. A separate Indicator now prioritizes setups that can still confirm on the next candle. TradingView compiled and rendered that research Indicator. [Spread check](native-v090/single-target-review-2026-11-29.md#december-6-stronger-crt-spread-check) · [Setup watch repair](native-v090/single-target-review-2026-11-29.md#december-6-setup-watch-repair)
+
+Two confirmed candles had matching OHLC prices and Indicator state after reload. The volume field changed from zero to unavailable and neither candle produced a qualified plan. Production promotion still needs a matched qualified live signal across reload, broader Indicator/Strategy agreement, forward performance evidence, and a live alert delivery receipt. TradingView Basic blocked the observed five-minute Replay and webhook activation attempts. [Live/reload check](native-v090/single-target-review-2026-11-29.md#december-3-realtime-and-reload-check)
+
+## November 7 assessment
 
 Latest isolated [confirmation-review candidates](native-v080/confirmation-review-2026-11-05/README.md) compiled natively with exact source copy-backs and117 matching captured inputs. Closure telemetry reconciles75 completed emulator positions, net−$77.19. The pictured Nov5 BUY time-exited at14:00UTC for+$6.75; later SL crossing did not close that position. One of74 historical Indicator plans changes Entry/TP prices after reload; the zero-tolerance reload check is **NOT PASSED**, and paired parity still differs. These candidate observations do not alter frozen baseline hashes, pass release gates, establish profitability or activate Telegram.
 
@@ -16,11 +38,11 @@ Latest isolated [confirmation-review candidates](native-v080/confirmation-review
 
 **November 7 Jakarta UI completion:** separate Indicator `2e2495d8…02a4e5f` has an exact native copy-back and November 6 visible compile/add success at9:41:54PM. All117 native controls match the previous Indicator configuration; all76 reference plans /330 messages are preserved, with2 later plans added. Before/after chart-reload CSVs are byte-identical: **78 plans /338 messages**. Native Jakarta checkmark, WIB card, shared candle price scale and AutosaveON persisted; the new Indicator is visible and all3 preceding studies are preserved hidden. The Free account blocked an additional library-script save, while the applied chart instance survived reload. Matching Strategy display revision is locally parsed only. Local implementation verification: **203 tests /25 files,25 independent parses**. This is display regression and one reload observation, not full-stream cross-model parity, Replay certification or profitability. [Native artifacts and limits](native-v080/jakarta-ladder-2026-11-06/README.md).
 
-## CURRENT GATE SUMMARY — authoritative
+## November 7 gate summary
 
 **Earlier November 5 professional-parent snapshot (historical scope):** both exact editor copies compiled natively; 178 tests passed; 74 Indicator plans and their full downloaded logs were identical after that reload. Those matched-input streams had 72 common timestamps, 68 exact planned matches, four different common plans and five unpaired plans. That capture's complete-position audit net was −$88.60. These figures belong to the earlier parent experiment; the newer confirmation-review figures and November 6 investigation above supersede them for the current candidate assessment. [Earlier candidate evidence](native-v080/professional-candidate-2026-11-05/README.md).
 
-The statuses in this table are current. Historical sections below preserve older observations and status snapshots; when they conflict with this table, use this table for the present release decision. Older hashes and instructions are historical only and are not requirements for the current source.
+This table preserves the November 7 assessment of the baseline and earlier experiments. The December 6 assessment above records the current release decision.
 
 | Gate | Current status | Evidence / remaining blocker |
 | --- | --- | --- |

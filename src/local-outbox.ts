@@ -2,33 +2,15 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { Signal } from "./types.js";
 import {
-  decideDelivery,
-  validateRetryPolicy,
   type AtomicAcceptResult,
+  type ClaimedOutboxRecord,
   type DeliveryState,
   type DeliveryDecision,
   type OutboxRecord,
-  type OutboxRepository,
-  type RetryPolicy,
-  type TelegramOutcome,
+  type WorkerOutboxRepository,
 } from "./delivery.js";
 
-export interface ClaimedOutboxRecord extends OutboxRecord {
-  state: "processing";
-  attemptCount: number;
-  leaseToken: string;
-  leaseUntil: number;
-}
-
-type MaybePromise<T> = T | Promise<T>;
-
-/** Portable worker contract. A remote production adapter can implement these
- * transitions asynchronously while the local SQLite adapter stays synchronous. */
-export interface WorkerOutboxRepository extends OutboxRepository {
-  claimNext(now: number, leaseMs: number | undefined, maxAttempts: number): MaybePromise<ClaimedOutboxRecord | undefined>;
-  markSendStarted(claim: ClaimedOutboxRecord, now: number): MaybePromise<boolean>;
-  finishClaim(claim: ClaimedOutboxRecord, decision: DeliveryDecision, now: number): MaybePromise<boolean>;
-}
+export { deliverNext, type ClaimedOutboxRecord, type WorkerOutboxRepository } from "./delivery.js";
 
 /**
  * Local SQLite outbox for development/research. Its atomic uniqueness and
@@ -200,26 +182,6 @@ export class LocalSqliteOutbox implements WorkerOutboxRepository {
   private rollbackQuietly(): void {
     try { this.db.exec("ROLLBACK"); } catch { /* Preserve the original storage failure. */ }
   }
-}
-
-export async function deliverNext(
-  repository: WorkerOutboxRepository,
-  send: (payload: Signal) => Promise<TelegramOutcome>,
-  now: number,
-  options: { leaseMs?: number; policy?: RetryPolicy; random?: () => number; clock?: () => number } = {},
-): Promise<{ kind: "idle" } | { kind: "lease_lost" } | { kind: "processed"; decision: DeliveryDecision }> {
-  if (options.policy) validateRetryPolicy(options.policy);
-  const maxAttempts = options.policy?.maxAttempts ?? 5;
-  const claim = await repository.claimNext(now, options.leaseMs, maxAttempts);
-  if (!claim) return { kind: "idle" };
-  if (!await repository.markSendStarted(claim, now)) return { kind: "lease_lost" };
-  let outcome: TelegramOutcome;
-  try { outcome = await send(claim.payload); }
-  catch { outcome = { kind: "transport_error", requestMayHaveReachedTelegram: true }; }
-  const completedAt = (options.clock ?? Date.now)();
-  const decision = decideDelivery(outcome, claim.attemptCount, completedAt, options);
-  if (!await repository.finishClaim(claim, decision, completedAt)) return { kind: "lease_lost" };
-  return { kind: "processed", decision };
 }
 
 type DbRow = Record<string, unknown> & {

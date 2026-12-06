@@ -1,8 +1,8 @@
 # XAUUSD SMART SCALPER PRO
 
-Pine Script v6 market analysis and backtesting, with a lightweight Node22/TypeScript Vercel → Telegram relay. All trading calculations stay in Pine. No database, trade execution service, frontend or background polling process is required.
+Pine Script v6 market analysis and backtesting with a Node.js 22 Vercel relay for Telegram. Trading calculations run in Pine. The relay supports direct delivery and an optional PostgreSQL queue. [Telegram setup](TELEGRAM_SETUP.md)
 
-**Current research status — November 22, 2026:** v0.8.0 remains the production baseline; A–H, MSNR, M15-filter and hold-time variants remain research experiments. Native TradingView comparisons and local regression checks are recorded, but full-history Indicator/Strategy parity, Replay/reload stability and profitability are not established. The two-week forward window is frozen for November 23–December 7 and has not started. See the [MSNR evidence review](reports/native-v090/strategy-evidence-review-2026-11-22.md), [latest native comparisons](reports/native-v090/ah-holding-comparison-2026-11-21/README.md), [forward runbook](reports/native-v090/m15-validation-2026-11-22/forward-runbook.md), and [research snapshot instructions](RESEARCH_PACKAGE.md).
+**Current research status — December 4, 2026.** v0.8.0 remains the production baseline. TradingView compiled the separate FOREX.com single-target M15 research builds. The Indicator and Strategy agreed on all 25 plans and exits in four historical Close-entry runs. The M15 filter lost money in both tested weeks. The fixed December 1–22 comparison, qualified live signal/reload, intraday Replay, and live Telegram delivery remain open. [Current release assessment](reports/V090_RELEASE_READINESS.md) · [Single-target M15 study](reports/native-v090/single-target-m15-2026-12-04/README.md)
 
 **Original v0.8.0 release record:** v0.8.0 added plan-audit tooling and corrected the alert payload version. At that release stage, 99 automated tests and 206 synthetic assertions were recorded. Those counts and the older v0.6.0 native compilation are historical; current verification and its evidence limits are in the dated report above. See [v0.8.0 validation](reports/V080_VALIDATION.md).
 
@@ -75,7 +75,7 @@ The tool joins plans to complete positions, reconciles partial quantities and ne
 
 ## Readiness
 
-The current generated Pine validation harness contains **206 synthetic assertions** over predicates, module setup gates and shared candidate state methods. The latest local verification passed **174 automated tests across 18 files**, TypeScript, generation checks and independent Pine parsing. Baseline native compile gates are accepted with their recorded evidence limits. Separate quantity/trace experiments have genuine native execution evidence, and the saved M15 exit-audit experiment produced identical logs across one reload. Strict multi-plan parity still fails; candle-by-candle non-repainting, untouched OOS and profitability remain unverified. See the [authoritative release assessment](reports/V090_RELEASE_READINESS.md). The backend has historical payload fixtures for nine event types, but a current native TradingView alert reaching Telegram has not been independently verified.
+Run `npm run verify` for TypeScript, automated tests, generated-source checks, and independent Pine parsing. The baseline Pine validation harness contains **206 synthetic assertions** over predicates, setup gates, and candidate state. The release assessment records the native evidence and remaining checks. [Release assessment](reports/V090_RELEASE_READINESS.md) · [Research ZIP verification](RESEARCH_PACKAGE.md)
 
 Version 0.2.2 expands delivery verification to 75 automated tests, including all 67 native payloads through the full handler and actual loopback HTTP, failure handling and concurrency. See [TESTING.md](TESTING.md). Pine logic and the recorded historical results are unchanged.
 

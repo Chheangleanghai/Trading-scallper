@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { gzipSync } from "node:zlib";
 import { afterEach, expect, it } from "vitest";
 
 const roots: string[] = [];
@@ -80,4 +81,32 @@ it("detects member-content tampering and duplicate archive paths during independ
   const duplicate = spawnSync("python3", ["-c", "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'a'); z.writestr('README.md','research only\\n'); z.close()", output], { encoding: "utf8" });
   expect(duplicate.status).toBe(0);
   expect(run("--verify", output).stderr).toContain("duplicate archive paths");
+});
+
+it("independently scans allowlisted gzip captures after decompression", () => {
+  const { root, output, directory } = fixture();
+  const capture = "reports/native-v090/single-target-paired-2026-11-29/indicator-dec02-limit-native-alerts.csv.gz";
+  const local = join(root, capture);
+  mkdirSync(dirname(local), { recursive: true });
+  copyFileSync(resolve(capture), local);
+  const result = run("--root", root, "--output", output);
+  expect(result.status, result.stderr).toBe(0);
+  expect(run("--verify", output).status).toBe(0);
+
+  const modified = join(directory, "modified.csv.gz");
+  const credential = "1234567890" + ":" + "A".repeat(40);
+  writeFileSync(modified, gzipSync(`Date,Message\n2026-11-06T18:15:00.000+07:00,${credential}\n`));
+  const tampered = join(directory, "tampered.zip");
+  const changed = spawnSync("python3", ["-c", [
+    "import sys,zipfile,pathlib",
+    "source=zipfile.ZipFile(sys.argv[1])",
+    "target=zipfile.ZipFile(sys.argv[2],'w')",
+    "[target.writestr(n, pathlib.Path(sys.argv[4]).read_bytes() if n==sys.argv[3] else source.read(n)) for n in source.namelist()]",
+    "target.close()",
+  ].join(";"), output, tampered, capture, modified], { encoding: "utf8" });
+  expect(changed.status, changed.stderr).toBe(0);
+  const rejected = run("--verify", tampered);
+  expect(rejected.status).toBe(2);
+  expect(rejected.stderr).toContain("credential-like value");
+  expect(rejected.stderr).not.toContain(credential);
 });

@@ -18,6 +18,7 @@ const conceptNames: Readonly<Record<string, string>> = {
   H_QUASIMODO: "H · Confirmed Quasimodo approximation",
 };
 export function formatMessage(s: Signal): string {
+  const concept = Object.hasOwn(conceptNames, s.strategy) ? conceptNames[s.strategy] : s.strategy;
   const risk = Math.abs(s.entry - s.sl);
   const formatTarget = (label: string, price: number) =>
     `${label}: ${price} (${(Math.abs(price - s.entry) / risk).toFixed(2)}R)`;
@@ -67,7 +68,7 @@ Symbol: ${escapeHtml(s.symbol)}
 Timeframe: ${escapeHtml(s.timeframe)}
 H1: ${escapeHtml(s.h1Trend)}
 Strategy: ${escapeHtml(s.strategy)}
-Concept: ${escapeHtml(conceptNames[s.strategy] ?? s.strategy)}
+Concept: ${escapeHtml(concept)}
 Quality: ${s.quality}/100 (heuristic)
 ENTRY (planned): ${s.entry}
 INITIAL SL: ${s.sl}
@@ -111,7 +112,7 @@ export async function sendTelegramWithOutcome(
     const messageId = asObject(body.result)?.message_id;
     return typeof messageId === "number" && Number.isSafeInteger(messageId) && messageId >= 0
       ? { kind: "accepted", messageId }
-      : { kind: "accepted" };
+      : { kind: "transport_error", requestMayHaveReachedTelegram: true };
   }
 
   const apiError = body?.error_code;

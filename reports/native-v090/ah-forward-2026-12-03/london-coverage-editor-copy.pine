@@ -1,0 +1,48 @@
+//@version=6
+indicator("FOREX.com XAUUSD · MSNR Forward London Coverage", overlay=true)
+
+// The frozen forward test starts and ends at UTC midnight.
+const int windowStart = timestamp('23 Nov 2026 00:00 +0000')
+const int windowEnd = timestamp('07 Dec 2026 00:00 +0000')
+const int dayMs = 86400000
+const int candleMs = 300000
+
+if barstate.isfirst and (ticker.standard(syminfo.tickerid) != 'FOREXCOM:XAUUSD' or not chart.is_standard or not timeframe.isminutes or timeframe.multiplier != 5)
+    runtime.error('Use standard FOREXCOM:XAUUSD five-minute candles.')
+
+// Use the frozen Strategy audit's fingerprint to identify the exact loaded candle series.
+advanceDigest(int digest, int value) =>
+    (digest * 131071 + value % 2147483647) % 2147483647
+
+var int firstOpen = time
+var int warmupBars = 0
+var int digest = 0
+var int offGridBars = 0
+var array<int> sessionBars = array.new<int>(14, 0)
+bool london = not na(time(timeframe.period, '0800-1700:23456', 'Europe/London'))
+
+if barstate.isconfirmed
+    warmupBars += time < windowStart ? 1 : 0
+    digest := advanceDigest(digest, time)
+    digest := advanceDigest(digest, time_close)
+    digest := advanceDigest(digest, math.round(open * 100000000))
+    digest := advanceDigest(digest, math.round(high * 100000000))
+    digest := advanceDigest(digest, math.round(low * 100000000))
+    digest := advanceDigest(digest, math.round(close * 100000000))
+
+    if london and time >= windowStart and time < windowEnd
+        bool onGrid = time % candleMs == 0 and time_close - time == candleMs and (na(time[1]) or time > time[1])
+        if onGrid
+            int sessionDay = int((time - windowStart) / dayMs)
+            array.set(sessionBars, sessionDay, array.get(sessionBars, sessionDay) + 1)
+        else
+            offGridBars += 1
+
+    if time_close == timestamp('03 Dec 2026 14:00 +0000')
+        string coverage = '{"schema":"single-target-london-coverage/v1","symbol":"' + ticker.standard(syminfo.tickerid) + '","timeframe":"' + timeframe.period + '"'
+        coverage += ',"researchStart":' + str.tostring(windowStart) + ',"researchEnd":' + str.tostring(windowEnd)
+        coverage += ',"firstOpen":' + str.tostring(firstOpen) + ',"lastClose":' + str.tostring(time_close) + ',"digest":' + str.tostring(digest) + ',"loadedBars":' + str.tostring(bar_index + 1) + ',"warmupBars":' + str.tostring(warmupBars)
+        coverage += ',"sessions":' + str.tostring(sessionBars) + ',"offGridBars":' + str.tostring(offGridBars) + '}'
+        log.info('SINGLE_TARGET_LONDON_COVERAGE ' + coverage)
+
+plot(digest, 'Coverage fingerprint', display=display.none)

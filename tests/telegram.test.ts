@@ -32,6 +32,9 @@ describe("Telegram", () => {
     expect(text).toContain("2.00R");
     expect(text).toContain("Cambodia");
   });
+  it.each(["constructor", "toString", "__proto__"])("prints unknown strategy %s as its literal concept", (strategy) => {
+    expect(formatMessage(validate({ ...sample, strategy }))).toContain(`Concept: ${strategy}\n`);
+  });
   it("awaits delivery and checks Telegram result", async () => {
     vi.stubGlobal(
       "fetch",

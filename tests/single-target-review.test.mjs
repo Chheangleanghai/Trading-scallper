@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { canTranspilePineScript } from '@opus-aether-ai/pine-transpiler';
 import { runChartRuntimeHarness } from '@opus-aether-ai/pine-transpiler/test-harness';
 
 function readExperiment(filename) {
@@ -136,4 +137,16 @@ it('generates a target reach probe that adds only read-only position audit field
   expect(audit).toContain('strategy.closedtrades.max_runup(trade)');
   expect(audit.replace(/^ +\/\/ TARGET_REACH_AUDIT_BEGIN\n[\s\S]*?^ +\/\/ TARGET_REACH_AUDIT_END\n/m, ''))
     .toBe(readExperiment('strategy_single_target.pine'));
+});
+
+it('generates a CRT pair capture without changing the Indicator signals', () => {
+  const generator = fileURLToPath(new URL('../scripts/generate_single_target.py', import.meta.url));
+  const audit = execFileSync('python3', [generator, '--audit-crt-indicator'], { encoding: 'utf8' });
+  const baseline = readExperiment('indicator_single_target_crt_displacement.pine');
+  expect(audit.slice(0, baseline.length)).toBe(baseline);
+  const report = audit.slice(baseline.length);
+  expect(report).toContain("',\"crtDisplacement\":' + (requireCrtDisplacement ? 'true' : 'false')");
+  expect(report).toContain("log.info('SINGLE_TARGET_SUMMARY ' + event)");
+  expect(report).not.toContain('strategy.');
+  expect(canTranspilePineScript(audit)).toMatchObject({ valid: true });
 });

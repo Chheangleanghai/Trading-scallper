@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canTranspilePineScript } from "@opus-aether-ai/pine-transpiler";
 import { expect, it } from "vitest";
+import { decodePineCapture } from "../scripts/analyze-signal-diagnostics.mjs";
 import { verifySingleTargetCrtForward, verifySingleTargetForward } from "../scripts/verify-single-target-forward.mjs";
 
 const researchStart = Date.parse("2026-12-01T00:00:00Z");
@@ -82,6 +83,16 @@ it("validates matching recorded coverage and leaves the rate undefined with zero
   expect(result.control.performance.winRate).toBeNull();
   expect(result.candidate.counts.closedPositions).toBe(0);
   expect(result.nativeEvidenceRequired.join(" ")).toContain("complete Inputs and Properties");
+});
+
+it("requires independent London coverage and settled final captures in release-check mode", () => {
+  expect(() => verifySingleTargetForward(control, candidate, { releaseCheck: true })).toThrow(/independent London candle audit/);
+  expect(() => verifySingleTargetForward(control, candidate, { releaseCheck: true, checkpoint: true, londonSessionAudit: londonAudit() }))
+    .toThrow(/requires a final capture/);
+  const evidence = verifySingleTargetForward(control, candidate, { releaseCheck: true, londonSessionAudit: londonAudit() });
+  expect(evidence.londonSessionAudit.observedBars).toBe(1_620);
+  expect(evidence.control.performance.winRate).toBeNull();
+  expect(evidence.nativeEvidenceRequired.join(" ")).toContain("complete Inputs and Properties");
 });
 
 it("rejects a matching pair from a different window, venue, or threshold", () => {
@@ -217,7 +228,7 @@ it("reads the optional London audit path from the CLI before both captures", () 
   }
 });
 
-it("reconciles native entry observations with completed positions", () => {
+it("reconciles native entry and exit observations with completed positions", () => {
   const plan = {
     ...context, planTimestamp: researchStart + 300_000, setupTimestamp: researchStart,
     module: "A_SWEEP_MSS_FVG", direction: 1, entry: 100, estimatedEntry: 100.02,
@@ -233,14 +244,51 @@ it("reconciles native entry observations with completed positions", () => {
     kind: "ENTRY_TRIGGERED", planTimestamp: plan.planTimestamp, module: plan.module,
     observedAt: position.entryTime + 300_000, fill: position.actualEntry,
   };
+  const terminal = { ...event, kind: position.finalExit, observedAt: position.exitTime + 300_000 };
   const settled = capture(3, {
     plan,
     summaryOverrides: { completedPositions: 1, winningPositions: 1, exitRows: 1, netPnl: 0.96, commissionsInExitRows: 0.02 },
-  }).replace("SINGLE_TARGET_SUMMARY", `SINGLE_TARGET_POSITION ${JSON.stringify(position)}\nSINGLE_TARGET_SUMMARY`);
-  const withEntry = (fill) => settled.replace("SINGLE_TARGET_POSITION", `SINGLE_TARGET_EVENT ${JSON.stringify(fill)}\nSINGLE_TARGET_POSITION`);
+  }).replace("SINGLE_TARGET_SUMMARY", [
+    `SINGLE_TARGET_EVENT ${JSON.stringify(terminal)}`,
+    `SINGLE_TARGET_POSITION ${JSON.stringify(position)}`,
+    "SINGLE_TARGET_SUMMARY",
+  ].join("\n"));
+  const withEntry = (fill) => settled.replace("SINGLE_TARGET_EVENT", `SINGLE_TARGET_EVENT ${JSON.stringify(fill)}\nSINGLE_TARGET_EVENT`);
   expect(verifySingleTargetForward(control, withEntry(event)).candidate.counts.closedPositions).toBe(1);
   expect(() => verifySingleTargetForward(control, settled)).toThrow(/captured fill count/);
   expect(() => verifySingleTargetForward(control, withEntry({ ...event, fill: 100.03 }))).toThrow(/Entry event does not match/);
+  const unexpectedExit = withEntry(event).replace('"kind":"TIME_EXIT"', '"kind":"TRADE_CLOSED"')
+    .replace('"finalExit":"TIME_EXIT"', '"finalExit":"Margin Call"');
+  expect(verifySingleTargetForward(control, unexpectedExit).candidate.counts.closedPositions).toBe(1);
+});
+
+it("rejects missing or inconsistent terminal records in the December native checkpoint", () => {
+  const directory = new URL("../reports/native-v090/single-target-paired-2026-11-29/", import.meta.url);
+  const read = (name) => readFileSync(new URL(name, directory), "utf8");
+  const nativeControl = read("strategy-dec02-0750-1_2r-crt-off-native.csv");
+  const nativeCandidate = read("strategy-dec02-0750-3r-crt-off-native.csv");
+  const options = {
+    checkpoint: true,
+    runtimeAudit: true,
+    londonSessionAudit: read("indicator-dec02-0750-london-coverage-native.csv"),
+  };
+  const verify = (first) => verifySingleTargetForward(first, nativeCandidate, options);
+  expect(verify(nativeControl)).toMatchObject({ status: "IN_PROGRESS", control: { counts: { closedPositions: 1 } } });
+  const messageLines = decodePineCapture(nativeControl).split(/\r?\n/);
+  const terminalLine = messageLines.find((line) => line.includes('"kind":"TIME_EXIT"'));
+  const terminal = JSON.parse(terminalLine.slice(terminalLine.indexOf("{")));
+  const replaceTerminal = (line) => messageLines.map((message) => message === terminalLine ? line : message).join("\n");
+  const terminalWith = (fields) => `SINGLE_TARGET_EVENT ${JSON.stringify({ ...terminal, ...fields })}`;
+
+  const wrongReason = messageLines.join("\n").replace('"finalExit":"TIME_EXIT"', '"finalExit":"TARGET_HIT"');
+  expect(() => verify(wrongReason)).toThrow(/Terminal event does not match completed position.*TARGET_HIT/);
+  expect(() => verify(replaceTerminal(""))).toThrow(/Terminal event does not match completed position.*TIME_EXIT/);
+  expect(() => verify(replaceTerminal(`${terminalLine}\n${terminalLine}`))).toThrow(/duplicate terminal event/);
+  expect(() => verify(replaceTerminal(terminalWith({ module: "A_SWEEP_MSS_FVG" })))).toThrow(/Invalid terminal event/);
+  expect(() => verify(replaceTerminal(terminalWith({ observedAt: terminal.observedAt - 600_000 }))))
+    .toThrow(/Terminal event does not match completed position/);
+  expect(() => verify(replaceTerminal(terminalWith({ kind: "ENTRY_CANCELLED" }))))
+    .toThrow(/Terminal event contradicts captured position state/);
 });
 
 it("generates an independently parseable audit by appending observations to the exact frozen Strategy", () => {
